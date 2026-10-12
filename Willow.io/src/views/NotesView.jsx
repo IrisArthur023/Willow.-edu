@@ -1,14 +1,11 @@
 import { useState, useEffect, useRef } from 'react'
-import { db } from '../Auth/firebase'
 import { useAuth } from '../AuthContext'
-import {
-  collection, addDoc, updateDoc, deleteDoc,
-  doc, serverTimestamp, query, orderBy, onSnapshot
-} from 'firebase/firestore'
+import { studyApi } from '../services/studyApi'
 import { Search, Plus, Tag, Trash2, Clock, Hash } from 'lucide-react'
 
 export default function NotesView() {
   const { user } = useAuth()
+  const userId = user?.id
   const [notes, setNotes] = useState([])
   const [activeId, setActiveId] = useState(null)
   const [search, setSearch] = useState('')
@@ -18,18 +15,17 @@ export default function NotesView() {
   const saveTimer = useRef(null)
   const isNew = useRef(false)
 
-  // Realtime notes
+  // Load notes from the backend
   useEffect(() => {
-    if (!user) return
-    const q = query(collection(db, 'users', user.uid, 'notes'), orderBy('updatedAt', 'desc'))
-    const unsub = onSnapshot(q, snap => {
-      const list = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+    if (!userId) return
+    let active = true
+    studyApi.getNotes().then(list => {
+      if (!active) return
       setNotes(list)
-      // select first if nothing active
       setActiveId(prev => prev ?? (list[0]?.id || null))
-    })
-    return unsub
-  }, [user])
+    }).catch(() => { if (active) setSaveState('unsaved') })
+    return () => { active = false }
+  }, [userId])
 
   // Sync body when active note changes
   useEffect(() => {
@@ -38,7 +34,7 @@ export default function NotesView() {
       setBody(note.body || '')
     }
     isNew.current = false
-  }, [activeId])
+  }, [activeId, notes])
 
   // Autosave
   useEffect(() => {
@@ -48,36 +44,36 @@ export default function NotesView() {
     saveTimer.current = setTimeout(async () => {
       setSaveState('saving')
       try {
-        await updateDoc(doc(db, 'users', user.uid, 'notes', activeId), {
-          body,
-          updatedAt: serverTimestamp(),
-          excerpt: body.slice(0, 120).replace(/\n/g, ' '),
+        const title = body.split('\n')[0].slice(0, 80) || 'Untitled'
+        const updated = await studyApi.updateNote(activeId, {
+          body, title, excerpt: body.slice(0, 120).replace(/\n/g, ' '),
         })
+        setNotes(prev => prev.map(note => note.id === updated.id ? updated : note))
         setSaveState('saved')
       } catch {
         setSaveState('unsaved')
       }
     }, 800)
     return () => clearTimeout(saveTimer.current)
-  }, [body])
+  }, [body, activeId])
 
   async function newNote() {
     isNew.current = true
-    const ref = await addDoc(collection(db, 'users', user.uid, 'notes'), {
+    const note = await studyApi.createNote({
       body: '',
       title: 'Untitled',
       tags: [],
       excerpt: '',
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
     })
-    setActiveId(ref.id)
+    setNotes(prev => [note, ...prev])
+    setActiveId(note.id)
     setBody('')
     setSaveState('saved')
   }
 
   async function deleteNote(id) {
-    await deleteDoc(doc(db, 'users', user.uid, 'notes', id))
+    await studyApi.deleteNote(id)
+    setNotes(prev => prev.filter(note => note.id !== id))
     if (activeId === id) {
       const remaining = notes.filter(n => n.id !== id)
       setActiveId(remaining[0]?.id || null)
@@ -85,27 +81,7 @@ export default function NotesView() {
   }
 
   // Derive title from first line
-  async function handleBodyChange(val) {
-    setBody(val)
-    const firstLine = val.split('\n')[0].slice(0, 80) || 'Untitled'
-    if (activeId) {
-      clearTimeout(saveTimer.current)
-      saveTimer.current = setTimeout(async () => {
-        setSaveState('saving')
-        try {
-          await updateDoc(doc(db, 'users', user.uid, 'notes', activeId), {
-            body: val,
-            title: firstLine,
-            excerpt: val.slice(0, 120).replace(/\n/g, ' '),
-            updatedAt: serverTimestamp(),
-          })
-          setSaveState('saved')
-        } catch {
-          setSaveState('unsaved')
-        }
-      }, 800)
-    }
-  }
+  function handleBodyChange(val) { setBody(val) }
 
   // Collect all tags
   const allTags = [...new Set(notes.flatMap(n => n.tags || []))]
@@ -122,67 +98,7 @@ export default function NotesView() {
 
   return (
     <div className="view notes-view">
-      {/* Sidebar */}
-      <aside className="notes-sidebar">
-        <div className="notes-sidebar-top">
-          <div className="search-bar">
-            <Search size={14} />
-            <input
-              id="notes-search"
-              type="search"
-              placeholder="Search notes…"
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-              aria-label="Search notes"
-            />
-          </div>
-          <button className="btn-icon" id="new-note-btn" onClick={newNote} aria-label="New note">
-            <Plus size={18} />
-          </button>
-        </div>
-
-        {allTags.length > 0 && (
-          <div className="tag-filter">
-            <button
-              className={`tag-chip ${!activeTag ? 'active' : ''}`}
-              onClick={() => setActiveTag(null)}
-            >All</button>
-            {allTags.map(t => (
-              <button
-                key={t}
-                className={`tag-chip ${activeTag === t ? 'active' : ''}`}
-                onClick={() => setActiveTag(t === activeTag ? null : t)}
-              ><Hash size={11} />{t}</button>
-            ))}
-          </div>
-        )}
-
-        <ul className="notes-list" role="listbox" aria-label="Notes">
-          {filtered.map(n => (
-            <li
-              key={n.id}
-              role="option"
-              aria-selected={n.id === activeId}
-              className={`note-item ${n.id === activeId ? 'active' : ''}`}
-              onClick={() => setActiveId(n.id)}
-            >
-              <div className="note-item-title">{n.title || 'Untitled'}</div>
-              <div className="note-item-meta">
-                <Clock size={11} />
-                <span>{formatRelative(n.updatedAt)}</span>
-                {(n.tags || []).map(t => <span key={t} className="note-tag"><Hash size={9} />{t}</span>)}
-              </div>
-              <div className="note-item-excerpt">{n.excerpt || ''}</div>
-            </li>
-          ))}
-          {filtered.length === 0 && (
-            <li className="notes-empty">
-              {search ? 'No notes match.' : 'No notes yet.'}
-            </li>
-          )}
-        </ul>
-      </aside>
-
+     
       {/* Editor */}
       <div className="notes-editor">
         {activeNote ? (
@@ -218,7 +134,8 @@ export default function NotesView() {
               <TagEditor
                 tags={activeNote.tags || []}
                 onChange={async tags => {
-                  await updateDoc(doc(db, 'users', user.uid, 'notes', activeId), { tags })
+                  const updated = await studyApi.updateNote(activeId, { tags })
+                  setNotes(prev => prev.map(note => note.id === updated.id ? updated : note))
                 }}
               />
             </div>

@@ -1,85 +1,206 @@
 import { useState, useEffect } from 'react'
-import { db } from '../Auth/firebase'
 import { useAuth } from '../AuthContext'
-import {
-  collection, addDoc, serverTimestamp, query, orderBy, onSnapshot
-} from 'firebase/firestore'
-import { Search, BookOpen, Clock, ChevronRight, Sparkles } from 'lucide-react'
+import { BookOpen, Clock, ChevronRight, Volume2, Plus, Camera } from 'lucide-react'
+import { useVoice } from '../services/useVoice'
+import VoiceButton from '../components/VoiceButton'
+import ReadAloudPlayer from '../components/ReadAloudPlayer'
+import { studyApi } from '../services/studyApi'
 
 export default function ResearchView() {
   const { user } = useAuth()
   const [topic, setTopic] = useState('')
   const [status, setStatus] = useState('idle') // 'idle' | 'loading' | 'done' | 'error'
   const [result, setResult] = useState(null)
+  const [resultTopic, setResultTopic] = useState('')
+  const [error, setError] = useState('')
   const [history, setHistory] = useState([])
   const [viewing, setViewing] = useState(null) // viewing a past result
+  const [voicePrefs, setVoicePrefs] = useState({
+    showMicButton: true,
+    showReadAloud: true,
+    voice: '',
+    speed: 1.0,
+    language: 'en-US'
+  })
 
-  // Load history
+  const userId = user?.uid || user?.id
+
+  // Load voice preferences
   useEffect(() => {
-    if (!user) return
-    const q = query(
-      collection(db, 'users', user.uid, 'research'),
-      orderBy('createdAt', 'desc')
-    )
-    const unsub = onSnapshot(q, snap => {
-      setHistory(snap.docs.map(d => ({ id: d.id, ...d.data() })))
+    if (!userId) return
+    studyApi.getVoiceSettings(userId).then(prefs => {
+      if (prefs) setVoicePrefs(prefs)
     })
-    return unsub
-  }, [user])
+  }, [userId])
+
+  // Voice Hook
+  const voice = useVoice({
+    language: voicePrefs.language || 'en-US',
+    speed: voicePrefs.speed || 1.0,
+    voiceName: voicePrefs.voice || '',
+    onTranscript: (liveTranscript) => {
+      // Live words appear in the box, never auto-submitting
+      setTopic(prev => {
+        // If typing was previously empty, replace; else append cleanly
+        if (!prev) return liveTranscript
+        if (prev.endsWith(' ')) return `${prev}${liveTranscript}`
+        return `${prev} ${liveTranscript}`
+      })
+    }
+  })
+
+  // Load saved research history from the backend
+  useEffect(() => {
+    if (!userId) return
+    let active = true
+    studyApi.getResearchHistory()
+      .then(items => { if (active) setHistory(items) })
+      .catch(err => console.warn('Research history could not be loaded:', err))
+    return () => { active = false }
+  }, [userId])
 
   async function doResearch() {
     if (!topic.trim()) return
+    const submittedTopic = topic.trim()
     setStatus('loading')
     setResult(null)
     setViewing(null)
+    setError('')
+    voice.stopSpeaking()
 
-    // Simulated AI research (replace with real API call)
-    await new Promise(r => setTimeout(r, 2200))
-    const mockResult = generateMock(topic.trim())
-    setResult(mockResult)
-    setStatus('done')
-
-    // Persist to Firestore
-    await addDoc(collection(db, 'users', user.uid, 'research'), {
-      topic: topic.trim(),
-      result: mockResult,
-      createdAt: serverTimestamp(),
-    })
-    setTopic('')
+    try {
+      const response = await studyApi.researchTopic(submittedTopic)
+      const researchResult = {
+        overview: response.summary,
+        notes: response.notes || [],
+        sources: response.sources || [],
+        remaining: response.remaining,
+      }
+      setResultTopic(submittedTopic)
+      setResult(researchResult)
+      setStatus('done')
+      try {
+        const item = await studyApi.saveResearch({ topic: submittedTopic, result: researchResult })
+        setHistory(prev => [item, ...prev])
+      } catch (saveError) {
+        console.error('Research result could not be saved:', saveError)
+      }
+      setTopic('')
+    } catch (researchError) {
+      setError(researchError.message || 'Research failed. Please try again.')
+      setStatus('error')
+    }
   }
 
-  const display = viewing ? history.find(h => h.id === viewing) : result ? { topic: topic || '', result } : null
+  const display = viewing ? history.find(h => h.id === viewing) : result ? { topic: resultTopic, result } : null
+
+  // Build full summary text for read-aloud
+  const summaryText = display?.result ? [
+    display.topic,
+    display.result.overview,
+    ...(display.result.notes || []).flatMap(section => [section.heading, ...(section.points || [])]),
+    ...(display.result.concepts || []).map(c => `${c.term}: ${c.def}`),
+    ...(display.result.tips || []).map(t => t),
+    display.result.analogy ? `Analogy: ${display.result.analogy}` : ''
+  ].filter(Boolean).join('. ') : ''
 
   return (
     <div className="view research-view">
       <div className="research-main">
-        {/* Search box */}
+        {/* Search box with integrated Speak button */}
         <div className="research-input-wrap">
           <h1 className="research-heading">Research anything</h1>
           <p className="research-sub">Get a structured study breakdown in seconds.</p>
-          <div className="research-bar">
-            <Search size={16} className="research-bar-icon" />
+
+          <div className="research-gemini-bar">
+            {/* Left + button */}
+            <button
+              type="button"
+              title="Add study prompt or subject"
+              aria-label="Add prompt"
+              onClick={() => {
+                if (!topic) setTopic('Explain ')
+              }}
+            >
+              <Plus size={18} />
+            </button>
+
+            {/* Input field */}
             <input
               id="research-input"
+              className="gemini-input"
               value={topic}
               onChange={e => setTopic(e.target.value)}
               onKeyDown={e => e.key === 'Enter' && doResearch()}
-              placeholder="e.g. How photosynthesis works for a first-year biology exam"
-              aria-label="Research topic"
+              placeholder="Ask Willow or explore a study topic..."
+              aria-label="Ask Willow or explore a study topic"
               disabled={status === 'loading'}
+              autoComplete="off"
             />
-            <button
-              id="research-btn"
-              className="btn-primary"
-              onClick={doResearch}
-              disabled={!topic.trim() || status === 'loading'}
-            >
-              {status === 'loading' ? <span className="spinner" /> : <><Sparkles size={15} /> Research</>}
-            </button>
+
+            {/* Right action group */}
+            <div className="gemini-bar-actions">
+              {/* Push-to-talk microphone button */}
+              <VoiceButton
+                isListening={voice.isListening}
+                hasSpeechSupport={voice.hasSpeechSupport}
+                micDenied={voice.micDenied}
+                showPrivacyNotice={voice.showPrivacyNotice}
+                onToggle={voice.toggleListening}
+                onDismissPrivacy={voice.dismissPrivacyNotice}
+                visible={voicePrefs.showMicButton}
+              />
+
+              {/* Lens / Scanner button */}
+              <button
+                type="button"
+                className="gemini-icon-btn"
+                title="Scan diagram or textbook note"
+                aria-label="Scan diagram or textbook note"
+                onClick={() => {
+                  setTopic(prev => prev ? `${prev} (step-by-step breakdown)` : 'Break down this concept step by step')
+                }}
+              >
+                <Camera size={17} />
+              </button>
+
+              {/* Search button with magnifying glass SVG */}
+              <button
+                id="research-btn"
+                type="button"
+                className="gemini-aimode-btn"
+                onClick={doResearch}
+                disabled={!topic.trim() || status === 'loading'}
+                aria-label="Search"
+                title="Search"
+              >
+                {status === 'loading' ? (
+                  <span className="spinner-mini" />
+                ) : (
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="aimode-icon"
+                    aria-hidden="true"
+                  >
+                    <circle cx="11" cy="11" r="8" />
+                    <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                  </svg>
+                )}
+              </button>
+            </div>
           </div>
         </div>
 
         {/* Result */}
+        {status === 'error' && <div className="research-empty" role="alert"><p>{error}</p></div>}
+
         {status === 'loading' && (
           <div className="research-skeleton">
             {[200, 160, 240, 120, 180].map((w, i) => (
@@ -89,36 +210,80 @@ export default function ResearchView() {
         )}
 
         {display && status !== 'loading' && (
-          <ResearchCard data={display} />
+          <div className="study-summary-wrapper">
+            <div className="summary-top-bar">
+              {/* Read Aloud button on Study Summary screen */}
+              <ReadAloudPlayer
+                text={summaryText}
+                isPlaying={voice.isPlaying}
+                isPaused={voice.isPaused}
+                speed={voicePrefs.speed}
+                onPlay={(txt) => voice.speakText(txt)}
+                onPause={voice.pauseSpeaking}
+                onResume={voice.resumeSpeaking}
+                onStop={voice.stopSpeaking}
+                onSpeedChange={(newSpeed) => {
+                  setVoicePrefs(prev => ({ ...prev, speed: newSpeed }))
+                  studyApi.saveVoiceSettings(userId, { speed: newSpeed })
+                }}
+                visible={voicePrefs.showReadAloud}
+              />
+            </div>
+            <ResearchContent data={display} />
+          </div>
         )}
 
         {status === 'idle' && !display && (
           <div className="research-empty">
             <BookOpen size={40} strokeWidth={1.2} />
-            <p>Enter a topic above to get started.</p>
+            <p>Enter a topic above or press speak to get started.</p>
           </div>
         )}
       </div>
 
-      {/* Sidebar history */}
+      {/* Sidebar history with quick Read Aloud button */}
       {history.length > 0 && (
         <aside className="research-history">
-          <h2>Research history</h2>
+          <h2>Saved summaries</h2>
           <ul className="history-list">
-            {history.map(h => (
-              <li
-                key={h.id}
-                className={`history-item ${viewing === h.id ? 'active' : ''}`}
-                onClick={() => { setViewing(h.id); setStatus('done') }}
-              >
-                <div className="history-topic">{h.topic}</div>
-                <div className="history-meta">
-                  <Clock size={11} />
-                  <span>{formatDate(h.createdAt)}</span>
-                  <ChevronRight size={13} />
-                </div>
-              </li>
-            ))}
+            {history.map(h => {
+              const hText = h.result ? [h.topic, h.result.overview, ...(h.result.notes || []).flatMap(section => [section.heading, ...(section.points || [])])].filter(Boolean).join('. ') : h.topic
+              return (
+                <li
+                  key={h.id}
+                  className={`history-item ${viewing === h.id ? 'active' : ''}`}
+                >
+                  <div
+                    className="history-content"
+                    onClick={() => { setViewing(h.id); setStatus('done') }}
+                  >
+                    <div className="history-topic">{h.topic}</div>
+                    <div className="history-meta">
+                      <Clock size={11} />
+                      <span>{formatDate(h.createdAt)}</span>
+                      <ChevronRight size={13} />
+                    </div>
+                  </div>
+
+                  {voicePrefs.showReadAloud && (
+                    <button
+                      type="button"
+                      className="history-speak-btn"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        setViewing(h.id)
+                        setStatus('done')
+                        voice.speakText(hText)
+                      }}
+                      title="Read aloud this summary"
+                      aria-label={`Read aloud ${h.topic}`}
+                    >
+                      <Volume2 size={13} />
+                    </button>
+                  )}
+                </li>
+              )
+            })}
           </ul>
         </aside>
       )}
@@ -126,59 +291,56 @@ export default function ResearchView() {
   )
 }
 
-function ResearchCard({ data }) {
+function ResearchContent({ data }) {
   const r = data.result
   if (!r) return null
   return (
-    <div className="research-card">
-      <h2 className="rc-topic">{data.topic}</h2>
-      <div className="rc-section">
-        <h3>Overview</h3>
-        <p>{r.overview}</p>
-      </div>
-      <div className="rc-section">
-        <h3>Key Concepts</h3>
-        <ul className="rc-concepts">
-          {(r.concepts || []).map((c, i) => (
-            <li key={i}>
-              <strong>{c.term}</strong> — {c.def}
-            </li>
-          ))}
-        </ul>
-      </div>
-      <div className="rc-section">
-        <h3>Study Tips</h3>
-        <ol className="rc-tips">
-          {(r.tips || []).map((t, i) => <li key={i}>{t}</li>)}
-        </ol>
-      </div>
-      {r.analogy && (
-        <div className="rc-analogy">
-          <Sparkles size={14} /> <strong>Analogy:</strong> {r.analogy}
-        </div>
-      )}
-    </div>
-  )
-}
+    <article className="research-result" aria-label={`Study breakdown for ${data.topic}`}>
+      <header className="rc-header">
+        <h2 className="rc-topic">{data.topic}</h2>
+      </header>
 
-function generateMock(topic) {
-  return {
-    overview: `${topic} is a foundational concept that spans multiple disciplines. Understanding it deeply requires grasping both its theoretical underpinnings and real-world applications. This breakdown is designed to help you build a durable mental model.`,
-    concepts: [
-      { term: 'Core Mechanism', def: `The primary process by which ${topic.toLowerCase()} operates, forming the basis of all related phenomena.` },
-      { term: 'Key Variables', def: 'The inputs and outputs that determine how the system behaves under different conditions.' },
-      { term: 'Common Misconceptions', def: 'Students often confuse the surface-level description with the underlying cause — focus on the "why" not just the "what".' },
-      { term: 'Real-World Examples', def: 'Grounding abstract concepts in concrete examples dramatically improves retention and recall.' },
-    ],
-    tips: [
-      'Start with the big picture: what problem does this concept solve?',
-      'Draw a simple diagram from memory before reviewing your notes.',
-      'Explain it to someone else — or to a rubber duck — in plain language.',
-      'Connect it to something you already know well.',
-      'Test yourself with practice questions within 24 hours.',
-    ],
-    analogy: `Think of ${topic.toLowerCase()} like a recipe: the ingredients are the inputs, the cooking process is the mechanism, and the dish is the output. Change any ingredient and the result shifts.`,
-  }
+      <section className="rc-section">
+        <h3>Overview</h3>
+        <p className="rc-overview-text">{r.overview}</p>
+      </section>
+
+      {r.notes?.length > 0 ? r.notes.map((section, index) => (
+        <section className="rc-section" key={`${section.heading}-${index}`}>
+          <h3>{section.heading}</h3>
+          <ul className="rc-concepts">
+            {(section.points || []).map((point, pointIndex) => <li key={pointIndex}>{point}</li>)}
+          </ul>
+        </section>
+      )) : <>
+        <section className="rc-section">
+          <h3>Key Concepts</h3>
+          <ul className="rc-concepts">
+            {(r.concepts || []).map((c, i) => <li key={i}><strong className="concept-term">{c.term}</strong><span className="concept-sep"> ? </span><span className="concept-def">{c.def}</span></li>)}
+          </ul>
+        </section>
+        <section className="rc-section">
+          <h3>Study Tips</h3>
+          <ol className="rc-tips">{(r.tips || []).map((t, i) => <li key={i}>{t}</li>)}</ol>
+        </section>
+      </>}
+
+      {r.sources?.length > 0 && (
+        <section className="rc-section">
+          <h3>Sources</h3>
+          <ul className="rc-concepts">
+            {r.sources.map((source, index) => <li key={`${source.url}-${index}`}><a href={source.url} target="_blank" rel="noreferrer">{source.title || source.url}</a></li>)}
+          </ul>
+        </section>
+      )}
+
+      {r.analogy && (
+        <section className="rc-analogy">
+          <strong>Analogy:</strong> {r.analogy}
+        </section>
+      )}
+    </article>
+  )
 }
 
 function formatDate(ts) {

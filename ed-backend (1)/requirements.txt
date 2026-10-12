@@ -1,0 +1,23 @@
+fastapi>=0.115
+uvicorn[standard]>=0.30
+sqlalchemy>=2.0
+pydantic>=2.7
+python-multipart>=0.0.9
+python-dotenv>=1.0
+fsrs>=6.0
+anthropic>=0.40
+pypdf>=4.0
+httpx>=0.27
+pytest>=8.0
+ddgs>=9,<10
+chromadb>=1.0,<2.0
+# For Postgres later: psycopg[binary]>=3.1
+psycopg2-binary
+cryptography
+# The files in app/ don't use the packages below. They were in your original list; delete them if nothing else needs them.
+langchain
+wikipedia
+langchain-community
+langchain-openai
+langchain-anthropic
+langchain-classic>=1,<2

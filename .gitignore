@@ -3,6 +3,7 @@
 .env.*
 *.local
 !.env.example
+server/client_secret_*.json
 
 # Dependencies
 node_modules/

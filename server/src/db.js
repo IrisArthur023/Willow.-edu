@@ -1,0 +1,577 @@
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const __filename = fileURLToPath(import.meta.url)
+const __dirname = path.dirname(__filename)
+const DATA_DIR = path.resolve(__dirname, '../data')
+
+if (!fs.existsSync(DATA_DIR)) {
+  fs.mkdirSync(DATA_DIR, { recursive: true })
+}
+
+function getStore(filename, defaultVal) {
+  const filePath = path.join(DATA_DIR, filename)
+  if (!fs.existsSync(filePath)) {
+    fs.writeFileSync(filePath, JSON.stringify(defaultVal, null, 2), 'utf-8')
+  }
+  return {
+    read() {
+      try {
+        const raw = fs.readFileSync(filePath, 'utf-8')
+        return JSON.parse(raw)
+      } catch (err) {
+        console.error(`Failed reading ${filename}:`, err)
+        return defaultVal
+      }
+    },
+    write(data) {
+      const tempPath = `${filePath}.${Date.now()}.${Math.random().toString(36).slice(2, 6)}.tmp`
+      try {
+        fs.writeFileSync(tempPath, JSON.stringify(data, null, 2), 'utf-8')
+        fs.renameSync(tempPath, filePath)
+      } catch (err) {
+        try {
+          fs.writeFileSync(filePath, JSON.stringify(data, null, 2), 'utf-8')
+        } catch (innerErr) {
+          console.error(`Failed writing ${filename}:`, innerErr)
+        }
+      } finally {
+        if (fs.existsSync(tempPath)) {
+          try { fs.unlinkSync(tempPath) } catch {}
+        }
+      }
+    }
+  }
+}
+
+const usersStore = getStore('users.json', [])
+const studyPlansStore = getStore('study_plans.json', {})
+const budgetsStore = getStore('budgets.json', {})
+const sessionsStore = getStore('study_sessions.json', [])
+const expensesStore = getStore('expenses.json', [])
+const calendarStore = getStore('calendar_tokens.json', {})
+const podsStore = getStore('pods.json', [])
+const podMembersStore = getStore('pod_members.json', [])
+const podSessionsStore = getStore('pod_sessions.json', [])
+const podAttendanceStore = getStore('pod_attendance.json', [])
+const voiceSettingsStore = getStore('voice_settings.json', {})
+const notesStore = getStore('notes.json', [])
+const researchStore = getStore('research.json', [])
+
+export const db = {
+  // Users
+  findUserByEmail(email) {
+    if (!email) return null
+    const normalized = email.trim().toLowerCase()
+    const users = usersStore.read()
+    return users.find(u => u.email?.toLowerCase() === normalized) || null
+  },
+
+  findUserById(id) {
+    if (!id) return null
+    const users = usersStore.read()
+    return users.find(u => u.id === id) || null
+  },
+
+  createUser({ email, passwordHash, name }) {
+    const users = usersStore.read()
+    const newUser = {
+      id: `usr_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`,
+      email: email.trim().toLowerCase(),
+      name: name?.trim() || email.split('@')[0],
+      passwordHash,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString()
+    }
+    users.push(newUser)
+    usersStore.write(users)
+    return newUser
+  },
+
+  findOrCreateGoogleUser({ googleSub, email, name }) {
+    const normalizedEmail = (email || '').trim().toLowerCase()
+    const users = usersStore.read()
+    let user = users.find(u => (googleSub && u.googleSub === googleSub) || (normalizedEmail && u.email?.toLowerCase() === normalizedEmail))
+    if (user) {
+      if (googleSub) user.googleSub = googleSub
+      user.name = name?.trim() || user.name
+      user.updatedAt = new Date().toISOString()
+      usersStore.write(users)
+      return user
+    }
+    user = {
+      id: `usr_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`,
+      googleSub,
+      email: normalizedEmail,
+      name: name?.trim() || (normalizedEmail ? normalizedEmail.split('@')[0] : 'User'),
+      authProvider: 'google',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    }
+    users.push(user)
+    usersStore.write(users)
+    return user
+  },
+
+  getAllUsersPublic() {
+    const users = usersStore.read()
+    return users.map(({ passwordHash, googleSub, ...rest }) => rest)
+  },
+
+  // 1. Study Plan & Onboarding Questions
+  getStudyPlan(userId) {
+    if (!userId) return null
+    const plans = studyPlansStore.read()
+    return plans[userId] || null
+  },
+
+  saveStudyPlan(userId, planData) {
+    if (!userId) return null
+    const plans = studyPlansStore.read()
+    const current = plans[userId] || {}
+    const updated = {
+      ...current,
+      ...planData,
+      userId,
+      onboardingCompleted: true,
+      updatedAt: new Date().toISOString()
+    }
+    plans[userId] = updated
+    studyPlansStore.write(plans)
+
+    // Also update budget record if monthly budget provided
+    if (planData.monthlyBudgetMinor !== undefined || planData.currency) {
+      this.saveBudget(userId, {
+        monthlyAmountMinor: planData.monthlyBudgetMinor ?? current.monthlyBudgetMinor ?? 0,
+        currency: planData.currency || current.currency || 'USD'
+      })
+    }
+
+    return updated
+  },
+
+  // Budgets
+  getBudget(userId) {
+    if (!userId) return null
+    const budgets = budgetsStore.read()
+    return budgets[userId] || { monthlyAmountMinor: 0, currency: 'USD' }
+  },
+
+  saveBudget(userId, { monthlyAmountMinor, currency }) {
+    if (!userId) return null
+    const budgets = budgetsStore.read()
+    const updated = {
+      userId,
+      monthlyAmountMinor: Number(monthlyAmountMinor) || 0,
+      currency: currency || 'USD',
+      updatedAt: new Date().toISOString()
+    }
+    budgets[userId] = updated
+    budgetsStore.write(budgets)
+    return updated
+  },
+
+  // 3. Time Tracking (study_sessions)
+  getStudySessions(userId) {
+    if (!userId) return []
+    const sessions = sessionsStore.read()
+    return sessions
+      .filter(s => s.userId === userId)
+      .sort((a, b) => new Date(b.startedAt) - new Date(a.startedAt))
+  },
+
+  addStudySession(userId, { startedAt, minutes, subject, source = 'manual' }) {
+    if (!userId) return null
+    const sessions = sessionsStore.read()
+    const newSession = {
+      id: `sess_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`,
+      userId,
+      startedAt: startedAt ? new Date(startedAt).toISOString() : new Date().toISOString(),
+      minutes: Math.max(1, Math.round(Number(minutes) || 1)),
+      subject: (subject || 'General Study').trim(),
+      source: ['timer', 'manual', 'calendar'].includes(source) ? source : 'manual',
+      createdAt: new Date().toISOString()
+    }
+    sessions.push(newSession)
+    sessionsStore.write(sessions)
+    return newSession
+  },
+
+  deleteStudySession(userId, sessionId) {
+    const sessions = sessionsStore.read()
+    const filtered = sessions.filter(s => !(s.id === sessionId && s.userId === userId))
+    sessionsStore.write(filtered)
+    return true
+  },
+
+  // 4. Money Tracking (expenses)
+  getExpenses(userId) {
+    if (!userId) return []
+    const expenses = expensesStore.read()
+    return expenses
+      .filter(e => e.userId === userId)
+      .sort((a, b) => new Date(b.spentOn) - new Date(a.spentOn))
+  },
+
+  addExpense(userId, { amountMinor, currency, category, spentOn, note }) {
+    if (!userId) return null
+    const validCategories = ['books', 'courses', 'internet data', 'printing', 'transport', 'other']
+    const expenses = expensesStore.read()
+    const newExpense = {
+      id: `exp_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`,
+      userId,
+      amountMinor: Math.max(0, Math.round(Number(amountMinor) || 0)),
+      currency: (currency || 'USD').toUpperCase(),
+      category: validCategories.includes(category) ? category : 'other',
+      spentOn: spentOn ? new Date(spentOn).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
+      note: (note || '').trim(),
+      createdAt: new Date().toISOString()
+    }
+    expenses.push(newExpense)
+    expensesStore.write(expenses)
+    return newExpense
+  },
+
+  deleteExpense(userId, expenseId) {
+    const expenses = expensesStore.read()
+    const filtered = expenses.filter(e => !(e.id === expenseId && e.userId === userId))
+    expensesStore.write(filtered)
+    return true
+  },
+
+  // 2. Google Calendar Integration
+  getCalendarConnection(userId) {
+    if (!userId) return { connected: false }
+    const store = calendarStore.read()
+    const conn = store[userId]
+    if (!conn || !conn.connected) {
+      return { connected: false }
+    }
+    return {
+      connected: true,
+      scope: 'https://www.googleapis.com/auth/calendar.freebusy',
+      connectedAt: conn.connectedAt,
+      lastSync: conn.lastSync || null
+    }
+  },
+
+  saveCalendarConnection(userId, { accessToken, refreshToken, expiry }) {
+    if (!userId) return
+    const store = calendarStore.read()
+    store[userId] = {
+      connected: true,
+      accessToken,
+      refreshToken,
+      expiry,
+      connectedAt: new Date().toISOString(),
+      lastSync: new Date().toISOString()
+    }
+    calendarStore.write(store)
+    return { connected: true }
+  },
+
+  disconnectCalendar(userId) {
+    if (!userId) return
+    const store = calendarStore.read()
+    delete store[userId]
+    calendarStore.write(store)
+    return { connected: false }
+  },
+
+  // Voice Settings & State
+  getVoiceSettings(userId) {
+    if (!userId) return {
+      showMicButton: true,
+      showReadAloud: true,
+      voice: '',
+      speed: 1.0,
+      language: 'en-US',
+      voiceEngine: 'browser'
+    }
+    const store = voiceSettingsStore.read()
+    return store[userId] || {
+      showMicButton: true,
+      showReadAloud: true,
+      voice: '',
+      speed: 1.0,
+      language: 'en-US',
+      voiceEngine: 'browser'
+    }
+  },
+
+  saveVoiceSettings(userId, settings) {
+    if (!userId) return null
+    const store = voiceSettingsStore.read()
+    const current = store[userId] || {}
+    store[userId] = {
+      ...current,
+      ...settings,
+      voiceEngine: settings.voiceEngine || current.voiceEngine || 'browser',
+      updatedAt: new Date().toISOString()
+    }
+    voiceSettingsStore.write(store)
+    return store[userId]
+  },
+
+  // Notes and research records for backend-authenticated users
+  listNotes(userId) {
+    return notesStore.read().filter(note => note.userId === userId)
+      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+  },
+
+  createNote(userId, data = {}) {
+    const notes = notesStore.read()
+    const now = new Date().toISOString()
+    const note = {
+      id: `note_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+      userId,
+      title: String(data.title || 'Untitled').slice(0, 100),
+      body: String(data.body || ''),
+      excerpt: String(data.excerpt || '').slice(0, 120),
+      tags: Array.isArray(data.tags) ? data.tags.map(String).slice(0, 30) : [],
+      createdAt: now,
+      updatedAt: now,
+    }
+    notes.push(note)
+    notesStore.write(notes)
+    return note
+  },
+
+  updateNote(userId, id, patch = {}) {
+    const notes = notesStore.read()
+    const note = notes.find(item => item.userId === userId && item.id === id)
+    if (!note) return null
+    if (patch.title !== undefined) note.title = String(patch.title).slice(0, 100)
+    if (patch.body !== undefined) note.body = String(patch.body)
+    if (patch.excerpt !== undefined) note.excerpt = String(patch.excerpt).slice(0, 120)
+    if (patch.tags !== undefined && Array.isArray(patch.tags)) note.tags = patch.tags.map(String).slice(0, 30)
+    note.updatedAt = new Date().toISOString()
+    notesStore.write(notes)
+    return note
+  },
+
+  deleteNote(userId, id) {
+    const notes = notesStore.read()
+    const filtered = notes.filter(note => !(note.userId === userId && note.id === id))
+    notesStore.write(filtered)
+    return filtered.length !== notes.length
+  },
+
+  listResearch(userId) {
+    return researchStore.read().filter(item => item.userId === userId)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+  },
+
+  createResearch(userId, data = {}) {
+    const history = researchStore.read()
+    const item = {
+      id: `research_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+      userId,
+      topic: String(data.topic || '').slice(0, 500),
+      result: data.result && typeof data.result === 'object' ? data.result : {},
+      createdAt: new Date().toISOString(),
+    }
+    history.push(item)
+    researchStore.write(history)
+    return item
+  },
+
+  // Pods and U & I Family Plans
+  getPods(userId) {
+    const pods = podsStore.read()
+    const members = podMembersStore.read()
+    // Find all pods where this user is a member
+    const userPodIds = members.filter(m => m.userId === userId).map(m => m.podId)
+    return pods
+      .filter(p => userPodIds.includes(p.id) || (!p.isPrivate && p.memberIds?.includes(userId)))
+      .map(p => {
+        const podMems = members.filter(m => m.podId === p.id)
+        return {
+          ...p,
+          memberCount: podMems.length,
+          members: podMems
+        }
+      })
+  },
+
+  getPodById(podId) {
+    const pods = podsStore.read()
+    const pod = pods.find(p => p.id === podId)
+    if (!pod) return null
+    const members = podMembersStore.read().filter(m => m.podId === podId)
+    const sessions = podSessionsStore.read().filter(s => s.podId === podId)
+    return { ...pod, members, sessions }
+  },
+
+  findPodByInviteCode(code) {
+    if (!code) return null
+    const pods = podsStore.read()
+    const normalized = code.trim().toUpperCase()
+    return pods.find(p => p.inviteCode?.toUpperCase() === normalized) || null
+  },
+
+  createPod(userId, { name, description, isPrivate = true, userEmail, userName }) {
+    const pods = podsStore.read()
+    const members = podMembersStore.read()
+    const nextNum = pods.length + 1
+    const podNumber = `POD-${String(nextNum).padStart(4, '0')}`
+    const inviteCode = Math.random().toString(36).substring(2, 8).toUpperCase()
+    const podId = `pod_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`
+
+    const newPod = {
+      id: podId,
+      podNumber,
+      name: (name || 'Study Pod').trim(),
+      description: (description || '').trim(),
+      inviteCode,
+      isPrivate: Boolean(isPrivate),
+      memberIds: [userId],
+      createdAt: new Date().toISOString()
+    }
+    pods.push(newPod)
+    podsStore.write(pods)
+
+    // Add creator as member
+    const newMember = {
+      id: `mem_${Date.now()}`,
+      podId,
+      userId,
+      email: userEmail || '',
+      username: userName || 'Student',
+      joinedAt: new Date().toISOString(),
+      dailyStreak: 3,
+      graceSkipsUsed: 0
+    }
+    members.push(newMember)
+    podMembersStore.write(members)
+
+    return { ...newPod, members: [newMember] }
+  },
+
+  joinPod(userId, inviteCode, { userEmail, userName }) {
+    const pod = this.findPodByInviteCode(inviteCode)
+    if (!pod) {
+      throw new Error('Invalid or expired pod invite code.')
+    }
+    const members = podMembersStore.read()
+    const currentPodMembers = members.filter(m => m.podId === pod.id)
+    if (currentPodMembers.length >= 15) {
+      throw new Error('This pod is full (maximum 15 students).')
+    }
+    const alreadyMember = currentPodMembers.find(m => m.userId === userId)
+    if (alreadyMember) {
+      return pod
+    }
+
+    const newMember = {
+      id: `mem_${Date.now()}`,
+      podId: pod.id,
+      userId,
+      email: userEmail || '',
+      username: userName || 'Student',
+      joinedAt: new Date().toISOString(),
+      dailyStreak: 1,
+      graceSkipsUsed: 0
+    }
+    members.push(newMember)
+    podMembersStore.write(members)
+
+    const pods = podsStore.read()
+    const podIndex = pods.findIndex(p => p.id === pod.id)
+    if (podIndex >= 0) {
+      if (!pods[podIndex].memberIds.includes(userId)) {
+        pods[podIndex].memberIds.push(userId)
+        podsStore.write(pods)
+      }
+    }
+
+    return { ...pod, members: [...currentPodMembers, newMember] }
+  },
+
+  leavePod(userId, podId) {
+    const members = podMembersStore.read()
+    const filteredMembers = members.filter(m => !(m.podId === podId && m.userId === userId))
+    podMembersStore.write(filteredMembers)
+
+    const pods = podsStore.read()
+    const pod = pods.find(p => p.id === podId)
+    if (pod) {
+      pod.memberIds = pod.memberIds.filter(id => id !== userId)
+      podsStore.write(pods)
+    }
+    return true
+  },
+
+  getLeaderboard() {
+    const pods = podsStore.read().filter(p => !p.isPrivate)
+    const members = podMembersStore.read()
+    return pods.map((p, idx) => {
+      const pMems = members.filter(m => m.podId === p.id)
+      const totalStreak = pMems.reduce((acc, m) => acc + (m.dailyStreak || 0), 0)
+      const points = totalStreak * 150 + pMems.length * 50
+      return {
+        podId: p.id,
+        podNumber: p.podNumber,
+        name: p.name,
+        membersCount: pMems.length,
+        points,
+        rank: idx + 1,
+        bonusStreak: Math.min(5, Math.floor(points / 300))
+      }
+    }).sort((a, b) => b.points - a.points).map((item, idx) => ({ ...item, rank: idx + 1 }))
+  },
+
+  // Privacy & Data Rights: Export & Delete All User Data
+  exportUserData(userId) {
+    return {
+      exportedAt: new Date().toISOString(),
+      userId,
+      studyPlan: this.getStudyPlan(userId),
+      budget: this.getBudget(userId),
+      studySessions: this.getStudySessions(userId),
+      expenses: this.getExpenses(userId),
+      calendarConnection: this.getCalendarConnection(userId),
+      voiceSettings: this.getVoiceSettings(userId),
+      notes: this.listNotes(userId),
+      researchHistory: this.listResearch(userId)
+    }
+  },
+
+  deleteUserData(userId) {
+    // 1. Delete study plan
+    const plans = studyPlansStore.read()
+    delete plans[userId]
+    studyPlansStore.write(plans)
+
+    // 2. Delete budget
+    const budgets = budgetsStore.read()
+    delete budgets[userId]
+    budgetsStore.write(budgets)
+
+    // 3. Delete sessions
+    const sessions = sessionsStore.read().filter(s => s.userId !== userId)
+    sessionsStore.write(sessions)
+
+    // 4. Delete expenses
+    const expenses = expensesStore.read().filter(e => e.userId !== userId)
+    expensesStore.write(expenses)
+
+    // 5. Delete calendar
+    this.disconnectCalendar(userId)
+
+    // 6. Delete voice
+    const voice = voiceSettingsStore.read()
+    delete voice[userId]
+    voiceSettingsStore.write(voice)
+
+    notesStore.write(notesStore.read().filter(note => note.userId !== userId))
+    researchStore.write(researchStore.read().filter(item => item.userId !== userId))
+
+    // 7. Remove from pods
+    const members = podMembersStore.read().filter(m => m.userId !== userId)
+    podMembersStore.write(members)
+
+    return { success: true, message: 'All personal study and financial data wiped.' }
+  }
+}

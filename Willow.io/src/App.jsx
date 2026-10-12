@@ -9,7 +9,6 @@ import ResearchView from './views/ResearchView'
 import PodsView from './views/PodsView'
 import OnboardingView from './views/OnboardingView'
 import SettingsRouter from './views/SettingsRouter'
-import MoneyView from './views/MoneyView' // financial-literacy lessons only
 
 export default function App() {
   const { user } = useAuth()
@@ -65,26 +64,10 @@ export default function App() {
               (profile, time, spending, summary, voice, ai, plan, privacy) */}
           <Route path="/settings/*?" component={SettingsRouter} />
 
-          {/* Old addresses -> new homes (replace keeps the Back button working) */}
-          <Route path="/time">
-            <Redirect to="/settings/time" replace />
-          </Route>
-          <Route path="/today/week">
-            <Redirect to="/settings/summary" replace />
-          </Route>
-          <Route path="/today">
-            <Redirect to="/settings/summary" replace />
-          </Route>
+          {/* Old account address remains supported. */}
           <Route path="/account">
             <Redirect to="/settings/profile" replace />
           </Route>
-          <Route path="/money/log-expense">
-            <Redirect to="/settings/spending/new" replace />
-          </Route>
-
-          {/* Money: financial-literacy lessons only */}
-          <Route path="/money" component={MoneyView} />
-          <Route path="/money/:lessonId" component={MoneyView} />
 
           {/* Pods (order matters: fixed words before :podId) */}
           <Route path="/pods/leaderboard" component={PodsView} />

@@ -7,6 +7,13 @@ export default defineConfig({
   server: {
     port: 5174,
     open: true,
+    proxy: {
+      '/ed-api': {
+        target: process.env.ED_BACKEND_URL || 'http://127.0.0.1:8000',
+        changeOrigin: true,
+        rewrite: path => path.replace(/^\/ed-api/, ''),
+      },
+    },
   },
   base: './',
 })

@@ -1,18 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
-import { db } from '../Auth/firebase'
-import { useAuth } from '../AuthContext'
-import {
-  collection,
-  addDoc,
-  serverTimestamp,
-  query,
-  orderBy,
-  limit,
-  onSnapshot,
-  doc,
-  updateDoc,
-  increment,
-} from 'firebase/firestore'
+import { useAuth } from '../../AuthContext'
+import { studyApi } from '../../services/studyApi'
 import {
   Play, Pause, RotateCcw, Timer, BarChart2, Flame, Clock
 } from 'lucide-react'
@@ -29,58 +17,58 @@ function fmt(secs) {
 
 export default function FocusView() {
   const { user } = useAuth()
+  // One place to resolve the user id, instead of mixing user.uid and user.id
+  const uid = user?.uid || user?.id
+
   const [remaining, setRemaining] = useState(TOTAL)
   const [running, setRunning] = useState(false)
-  const [sessionId, setSessionId] = useState(null)
   const [recentSessions, setRecentSessions] = useState([])
-  const intervalRef = useRef(null)
+
   const startTimeRef = useRef(null)
   const elapsedBeforePauseRef = useRef(0)
-
-  // Load recent sessions
+  // Load recent timer sessions from the backend session log.
   useEffect(() => {
-    if (!user) return
-    const q = query(
-      collection(db, 'users', user.uid, 'focusSessions'),
-      orderBy('startedAt', 'desc'),
-      limit(10)
-    )
-    const unsub = onSnapshot(q, snap => {
-      setRecentSessions(snap.docs.map(d => ({ id: d.id, ...d.data() })))
-    })
-    return unsub
-  }, [user])
+    if (!uid) return
+    let active = true
+    studyApi.getSessions(uid).then(sessions => {
+      if (!active) return
+      const timerSessions = sessions
+        .filter(session => session.source === 'timer')
+        .sort((a, b) => new Date(b.startedAt) - new Date(a.startedAt))
+        .slice(0, 10)
+        .map(session => ({
+          ...session,
+          duration: (Number(session.minutes) || 0) * 60,
+          completed: (Number(session.minutes) || 0) >= TOTAL / 60,
+        }))
+      setRecentSessions(timerSessions)
+    }).catch(err => console.error('Failed to load focus sessions:', err))
+    return () => { active = false }
+  }, [uid])
 
-  // Tick
+  // Tick: derive remaining time from timestamps, so throttled tabs can't drift
   useEffect(() => {
-    if (running) {
-      intervalRef.current = setInterval(() => {
-        const elapsed = elapsedBeforePauseRef.current + Math.floor((Date.now() - startTimeRef.current) / 1000)
-        const left = Math.max(0, TOTAL - elapsed)
-        setRemaining(left)
-        if (left === 0) {
-          clearInterval(intervalRef.current)
-          setRunning(false)
-          if (sessionId) finishSession(sessionId, TOTAL)
-        }
-      }, 500)
-    } else {
-      clearInterval(intervalRef.current)
-    }
-    return () => clearInterval(intervalRef.current)
-  }, [running, sessionId])
+    if (!running) return
 
-  async function startSession() {
-    const elapsed = elapsedBeforePauseRef.current
-    if (elapsed === 0) {
-      // Brand new session
-      const ref = await addDoc(collection(db, 'users', user.uid, 'focusSessions'), {
-        startedAt: serverTimestamp(),
-        duration: null,
-        completed: false,
-      })
-      setSessionId(ref.id)
+    function tick() {
+      const elapsed = elapsedBeforePauseRef.current + Math.floor((Date.now() - startTimeRef.current) / 1000)
+      const left = Math.max(0, TOTAL - elapsed)
+      setRemaining(left)
+
+      if (left === 0) {
+        clearInterval(id)
+        setRunning(false)
+        elapsedBeforePauseRef.current = TOTAL
+        finishSession(TOTAL)
+      }
     }
+
+    const id = setInterval(tick, 500)
+    tick() // update the display immediately instead of waiting for the first interval
+    return () => clearInterval(id)
+  }, [running, uid])
+
+  function startSession() {
     startTimeRef.current = Date.now()
     setRunning(true)
   }
@@ -90,31 +78,56 @@ export default function FocusView() {
     setRunning(false)
   }
 
-  async function resetSession() {
-    clearInterval(intervalRef.current)
-    const elapsed = elapsedBeforePauseRef.current + (running ? Math.floor((Date.now() - startTimeRef.current) / 1000) : 0)
-    if (sessionId && elapsed > 60) {
-      await finishSession(sessionId, elapsed)
-    }
+  // Clears all timer state without saving anything
+  function clearSession() {
     setRunning(false)
     setRemaining(TOTAL)
-    setSessionId(null)
     elapsedBeforePauseRef.current = 0
     startTimeRef.current = null
   }
 
-  async function finishSession(id, elapsed) {
+  function resetSession() {
+    const elapsed = elapsedBeforePauseRef.current + (running ? Math.floor((Date.now() - startTimeRef.current) / 1000) : 0)
+    // Only save sessions that ran for more than a minute.
+    if (elapsed > 60) finishSession(elapsed)
+    clearSession()
+  }
+
+  function handlePrimary() {
+    if (running) {
+      pauseSession()
+      return
+    }
+    // A finished timer sits at 0:00. Start from a clean slate rather than "resuming" it.
+    if (remaining === 0) clearSession()
+    startSession()
+  }
+
+  async function finishSession(elapsed) {
+    const mins = Math.max(1, Math.round(elapsed / 60))
+
     try {
-      await updateDoc(doc(db, 'users', user.uid, 'focusSessions', id), {
-        duration: elapsed,
-        completed: elapsed >= TOTAL,
-        endedAt: serverTimestamp(),
-      })
-    } catch (_) { }
+      if (uid) {
+        const session = await studyApi.addSession(uid, {
+          startedAt: new Date(Date.now() - elapsed * 1000).toISOString(),
+          minutes: mins,
+          subject: 'Focus Session',
+          source: 'timer'
+        })
+        setRecentSessions(prev => [{
+          ...session,
+          duration: mins * 60,
+          completed: mins >= TOTAL / 60,
+        }, ...prev].slice(0, 10))
+      }
+    } catch (err) {
+      console.error('Could not log study session:', err)
+    }
   }
 
   const pct = ((TOTAL - remaining) / TOTAL) * 100
   const elapsed = TOTAL - remaining
+  const done = remaining === 0
 
   // Stats
   const totalMinutes = recentSessions.reduce((a, s) => a + (s.duration || 0), 0) / 60
@@ -137,7 +150,9 @@ export default function FocusView() {
           </svg>
           <div className="timer-center" role="timer" aria-live="off" aria-label={`${fmt(remaining)} remaining`}>
             <span className="timer-digits">{fmt(remaining)}</span>
-            <span className="timer-label">{running ? 'in session' : elapsed > 0 ? 'paused' : '4-hour focus'}</span>
+            <span className="timer-label">
+              {running ? 'in session' : done ? 'complete' : elapsed > 0 ? 'paused' : '4-hour focus'}
+            </span>
           </div>
         </div>
 
@@ -145,9 +160,15 @@ export default function FocusView() {
           <button
             id="focus-toggle"
             className="btn-primary btn-large"
-            onClick={running ? pauseSession : startSession}
+            onClick={handlePrimary}
           >
-            {running ? <><Pause size={18} /> Pause</> : elapsed > 0 ? <><Play size={18} /> Resume</> : <><Play size={18} /> Start session</>}
+            {running
+              ? <><Pause size={18} /> Pause</>
+              : done
+                ? <><Play size={18} /> Start new session</>
+                : elapsed > 0
+                  ? <><Play size={18} /> Resume</>
+                  : <><Play size={18} /> Start session</>}
           </button>
           <button
             id="focus-reset"
