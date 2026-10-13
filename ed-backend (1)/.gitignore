@@ -1,8 +1,0 @@
-.env
-*.db
-chroma_data/
-venv/
-.venv/
-__pycache__/
-.pytest_cache/
-frontend/node_modules/

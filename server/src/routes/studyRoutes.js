@@ -10,6 +10,33 @@ import {
 
 const router = Router()
 const pendingCalendarAuth = new Map()
+const EVENT_TYPES = new Set(['class', 'assignment', 'exam', 'study_session', 'lab', 'club', 'personal', 'break'])
+const TASK_STATUSES = new Set(['not_started', 'in_progress', 'done'])
+const TASK_PRIORITIES = new Set(['low', 'medium', 'high'])
+
+function validDate(value) {
+  return typeof value === 'string' && value.length <= 100 && Number.isFinite(Date.parse(value))
+}
+
+function validateEvent(data, existing = {}) {
+  const event = { ...existing, ...data }
+  if (typeof event.title !== 'string' || !event.title.trim() || event.title.trim().length > 180) return 'A title of 1 to 180 characters is required.'
+  if (!EVENT_TYPES.has(event.type || 'class')) return 'Choose a supported event type.'
+  if (!validDate(event.start) || !validDate(event.end) || Date.parse(event.end) <= Date.parse(event.start)) return 'A valid start and end time are required; the end must be later than the start.'
+  if (event.recurrenceRule != null && (typeof event.recurrenceRule !== 'string' || event.recurrenceRule.length > 500)) return 'The recurrence rule is too long.'
+  return null
+}
+
+function validateTask(data, existing = {}) {
+  const task = { ...existing, ...data }
+  if (typeof task.title !== 'string' || !task.title.trim() || task.title.trim().length > 180) return 'A title of 1 to 180 characters is required.'
+  if (task.dueAt != null && !validDate(task.dueAt)) return 'The due date must be a valid date.'
+  if (task.effortEstimate != null && (!Number.isFinite(Number(task.effortEstimate)) || Number(task.effortEstimate) < 0 || Number(task.effortEstimate) > 10000)) return 'Effort estimate must be between 0 and 10000 minutes.'
+  if (!TASK_PRIORITIES.has(task.priority || 'medium')) return 'Choose low, medium, or high priority.'
+  if (!TASK_STATUSES.has(task.status || 'not_started')) return 'Choose not_started, in_progress, or done status.'
+  if (task.subtasks != null && (!Array.isArray(task.subtasks) || task.subtasks.length > 30 || task.subtasks.some(item => typeof item !== 'string' || item.length > 180))) return 'Subtasks must be up to 30 short text items.'
+  return null
+}
 
 function calendarReturnUrl(status, origin, returnPath = '/onboarding') {
   const base = (origin || process.env.FRONTEND_URL || 'http://localhost:5174').replace(/\/$/, '')
@@ -26,6 +53,94 @@ router.use((req, res, next) => {
 })
 
 // ── 1. ONBOARDING & STUDY PLAN ──
+// Student-owned calendar events and assignments
+router.get('/events', (req, res) => {
+  try {
+    return res.json({ success: true, events: db.listCalendarEvents(req.user.id) })
+  } catch (err) {
+    return res.status(500).json({ error: 'ServerError', message: err.message })
+  }
+})
+
+router.post('/events', (req, res) => {
+  const data = req.body || {}
+  const validationError = validateEvent(data)
+  if (validationError) return res.status(400).json({ error: 'ValidationError', message: validationError })
+  try {
+    return res.status(201).json({ success: true, event: db.createCalendarEvent(req.user.id, data) })
+  } catch (err) {
+    return res.status(500).json({ error: 'ServerError', message: err.message })
+  }
+})
+
+router.patch('/events/:id', (req, res) => {
+  try {
+    const current = db.getCalendarEvent(req.user.id, req.params.id)
+    if (!current) return res.status(404).json({ error: 'NotFound', message: 'Calendar event not found.' })
+    const data = req.body || {}
+    const validationError = validateEvent(data, current)
+    if (validationError) return res.status(400).json({ error: 'ValidationError', message: validationError })
+    const event = db.updateCalendarEvent(req.user.id, req.params.id, data)
+    return res.json({ success: true, event })
+  } catch (err) {
+    return res.status(500).json({ error: 'ServerError', message: err.message })
+  }
+})
+
+router.delete('/events/:id', (req, res) => {
+  try {
+    if (!db.deleteCalendarEvent(req.user.id, req.params.id)) return res.status(404).json({ error: 'NotFound', message: 'Calendar event not found.' })
+    return res.json({ success: true })
+  } catch (err) {
+    return res.status(500).json({ error: 'ServerError', message: err.message })
+  }
+})
+
+router.get('/tasks', (req, res) => {
+  try {
+    return res.json({ success: true, tasks: db.listTasks(req.user.id) })
+  } catch (err) {
+    return res.status(500).json({ error: 'ServerError', message: err.message })
+  }
+})
+
+router.post('/tasks', (req, res) => {
+  const data = req.body || {}
+  const validationError = validateTask(data)
+  if (validationError) return res.status(400).json({ error: 'ValidationError', message: validationError })
+  if (data.eventId && !db.getCalendarEvent(req.user.id, data.eventId)) return res.status(400).json({ error: 'ValidationError', message: 'Linked calendar event was not found.' })
+  try {
+    return res.status(201).json({ success: true, task: db.createTask(req.user.id, data) })
+  } catch (err) {
+    return res.status(500).json({ error: 'ServerError', message: err.message })
+  }
+})
+
+router.patch('/tasks/:id', (req, res) => {
+  try {
+    const current = db.getTask(req.user.id, req.params.id)
+    if (!current) return res.status(404).json({ error: 'NotFound', message: 'Task not found.' })
+    const data = req.body || {}
+    const validationError = validateTask(data, current)
+    if (validationError) return res.status(400).json({ error: 'ValidationError', message: validationError })
+    const eventId = data.eventId === undefined ? current.eventId : data.eventId
+    if (eventId && !db.getCalendarEvent(req.user.id, eventId)) return res.status(400).json({ error: 'ValidationError', message: 'Linked calendar event was not found.' })
+    const task = db.updateTask(req.user.id, req.params.id, data)
+    return res.json({ success: true, task })
+  } catch (err) {
+    return res.status(500).json({ error: 'ServerError', message: err.message })
+  }
+})
+
+router.delete('/tasks/:id', (req, res) => {
+  try {
+    if (!db.deleteTask(req.user.id, req.params.id)) return res.status(404).json({ error: 'NotFound', message: 'Task not found.' })
+    return res.json({ success: true })
+  } catch (err) {
+    return res.status(500).json({ error: 'ServerError', message: err.message })
+  }
+})
+
 router.get('/plan', (req, res) => {
   try {
     const plan = db.getStudyPlan(req.user.id)

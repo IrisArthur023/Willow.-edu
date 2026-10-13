@@ -8,19 +8,18 @@ import {
   LogOut, 
   Download, 
   ChevronDown,
-  Sparkles
+  CalendarDays,
+  ListTodo
 } from 'lucide-react'
 
 export default function CapsuleNavBar() {
   const { user, logout } = useAuth()
-  const [location, setLocation] = useLocation()
+  const [location] = useLocation()
   const [menuOpen, setMenuOpen] = useState(false)
   const [navOpen, setNavOpen] = useState(true)
   const menuRef = useRef(null)
 
   const userEmail = user?.email || 'student@willow.edu'
-  const userInitial = (user?.displayName || user?.email || 'W')[0].toUpperCase()
-
   // Close dropdown when clicking outside
   useEffect(() => {
     function handleClickOutside(e) {
@@ -33,14 +32,12 @@ export default function CapsuleNavBar() {
   }, [])
 
   const navLinks = [
-    { href: '/focus', label: 'Focus' },
+    { href: '/calendar', label: 'Calendar', icon: CalendarDays },
+    { href: '/tasks', label: 'Tasks', icon: ListTodo },
     { href: '/research', label: 'Learn' },
-    { href: '/notes', label: 'Notes' },
-    { href: '/pods', label: 'Pods' },
   ]
 
   const isCurrent = (href) => {
-    if (href === '/focus' && (location === '/' || location === '/focus')) return true
     return location.startsWith(href)
   }
 
@@ -70,7 +67,7 @@ export default function CapsuleNavBar() {
 
         {/* Center navigation links — hidden when collapsed */}
         <ul className={`capsule-links${navOpen ? '' : ' capsule-links--hidden'}`} role="list" aria-hidden={!navOpen}>
-          {navLinks.map(({ href, label }) => {
+          {navLinks.map(({ href, label, icon: Icon }) => {
             const active = isCurrent(href)
             return (
               <li key={href} role="listitem">
@@ -79,7 +76,9 @@ export default function CapsuleNavBar() {
                   className={`capsule-link ${active ? 'active' : ''}`}
                   aria-current={active ? 'page' : undefined}
                   tabIndex={navOpen ? undefined : -1}
+                  title={label}
                 >
+                  {Icon && <Icon size={14} aria-hidden="true" />}
                   {label}
                 </Link>
               </li>

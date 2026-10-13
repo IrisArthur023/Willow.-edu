@@ -3,12 +3,11 @@ import { Route, Switch, useLocation, Redirect } from 'wouter'
 import { useAuth } from './AuthContext'
 import { studyApi } from './services/studyApi'
 import CapsuleNavBar from './components/CapsuleNavBar'
-import FocusView from './views/Focus/FocusView'
-import NotesView from './views/NotesView'
 import ResearchView from './views/ResearchView'
-import PodsView from './views/PodsView'
 import OnboardingView from './views/OnboardingView'
 import SettingsRouter from './views/SettingsRouter'
+import CalendarView from './views/CalendarView'
+import TasksView from './views/TasksView'
 
 export default function App() {
   const { user } = useAuth()
@@ -69,23 +68,16 @@ export default function App() {
             <Redirect to="/settings/profile" replace />
           </Route>
 
-          {/* Pods (order matters: fixed words before :podId) */}
-          <Route path="/pods/leaderboard" component={PodsView} />
-          <Route path="/pods/new" component={PodsView} />
-          <Route path="/pods/join/:code" component={PodsView} />
-          <Route path="/pods/:podId" component={PodsView} />
-          <Route path="/pods" component={PodsView} />
-
-          {/* Core study tools */}
-          <Route path="/notes" component={NotesView} />
+          {/* Student planning */}
+          <Route path="/calendar" component={CalendarView} />
+          <Route path="/tasks" component={TasksView} />
           <Route path="/research" component={ResearchView} />
           <Route path="/learn" component={ResearchView} />
-          <Route path="/focus" component={FocusView} />
-          <Route path="/" component={FocusView} />
+          <Route path="/" component={CalendarView} />
 
-          {/* Unknown address: go home so the URL and the screen agree */}
+          {/* Removed and unknown pages return to the calendar. */}
           <Route>
-            <Redirect to="/" replace />
+            <Redirect to="/calendar" replace />
           </Route>
         </Switch>
       </main>

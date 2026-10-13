@@ -58,6 +58,8 @@ const podAttendanceStore = getStore('pod_attendance.json', [])
 const voiceSettingsStore = getStore('voice_settings.json', {})
 const notesStore = getStore('notes.json', [])
 const researchStore = getStore('research.json', [])
+const eventsStore = getStore('calendar_events.json', [])
+const tasksStore = getStore('tasks.json', [])
 
 export const db = {
   // Users
@@ -170,6 +172,119 @@ export const db = {
     budgets[userId] = updated
     budgetsStore.write(budgets)
     return updated
+  },
+
+  // Student-owned calendar entries and tasks. Every lookup is scoped to its owner.
+  listCalendarEvents(userId) {
+    return eventsStore.read()
+      .filter(event => event.userId === userId)
+      .sort((a, b) => a.start.localeCompare(b.start))
+  },
+
+  getCalendarEvent(userId, id) {
+    return eventsStore.read().find(event => event.userId === userId && event.id === id) || null
+  },
+
+  createCalendarEvent(userId, data = {}) {
+    const events = eventsStore.read()
+    const now = new Date().toISOString()
+    const event = {
+      id: `evt_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+      userId,
+      title: String(data.title).trim(),
+      type: data.type || 'class',
+      start: data.start,
+      end: data.end,
+      courseId: data.courseId || null,
+      recurrenceRule: data.recurrenceRule || null,
+      source: data.source || 'manual',
+      createdAt: now,
+      updatedAt: now,
+    }
+    events.push(event)
+    eventsStore.write(events)
+    return event
+  },
+
+  updateCalendarEvent(userId, id, patch = {}) {
+    const events = eventsStore.read()
+    const event = events.find(item => item.userId === userId && item.id === id)
+    if (!event) return null
+    for (const field of ['title', 'type', 'start', 'end', 'courseId', 'recurrenceRule', 'source']) {
+      if (patch[field] !== undefined) event[field] = patch[field]
+    }
+    event.updatedAt = new Date().toISOString()
+    eventsStore.write(events)
+    return event
+  },
+
+  deleteCalendarEvent(userId, id) {
+    const events = eventsStore.read()
+    const remaining = events.filter(item => !(item.userId === userId && item.id === id))
+    if (remaining.length === events.length) return false
+    eventsStore.write(remaining)
+    const tasks = tasksStore.read()
+    let changed = false
+    for (const task of tasks) {
+      if (task.userId === userId && task.eventId === id) {
+        task.eventId = null
+        task.updatedAt = new Date().toISOString()
+        changed = true
+      }
+    }
+    if (changed) tasksStore.write(tasks)
+    return true
+  },
+
+  listTasks(userId) {
+    return tasksStore.read()
+      .filter(task => task.userId === userId)
+      .sort((a, b) => (a.dueAt || '').localeCompare(b.dueAt || ''))
+  },
+
+  getTask(userId, id) {
+    return tasksStore.read().find(task => task.userId === userId && task.id === id) || null
+  },
+
+  createTask(userId, data = {}) {
+    const tasks = tasksStore.read()
+    const now = new Date().toISOString()
+    const task = {
+      id: `task_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+      userId,
+      eventId: data.eventId || null,
+      title: String(data.title).trim(),
+      dueAt: data.dueAt || null,
+      effortEstimate: data.effortEstimate ?? null,
+      priority: data.priority || 'medium',
+      status: data.status || 'not_started',
+      subtasks: Array.isArray(data.subtasks) ? data.subtasks : [],
+      createdAt: now,
+      updatedAt: now,
+    }
+    tasks.push(task)
+    tasksStore.write(tasks)
+    return task
+  },
+
+  updateTask(userId, id, patch = {}) {
+    const tasks = tasksStore.read()
+    const task = tasks.find(item => item.userId === userId && item.id === id)
+    if (!task) return null
+    for (const field of ['eventId', 'title', 'dueAt', 'effortEstimate', 'priority', 'status', 'subtasks']) {
+      if (patch[field] !== undefined) task[field] = patch[field]
+    }
+    task.updatedAt = new Date().toISOString()
+    tasksStore.write(tasks)
+    return task
+  },
+
+  deleteTask(userId, id) {
+    const tasks = tasksStore.read()
+    const remaining = tasks.filter(item => !(item.userId === userId && item.id === id))
+    if (remaining.length === tasks.length) return false
+    tasksStore.write(remaining)
+    return true
   },
 
   // 3. Time Tracking (study_sessions)
@@ -534,7 +649,9 @@ export const db = {
       calendarConnection: this.getCalendarConnection(userId),
       voiceSettings: this.getVoiceSettings(userId),
       notes: this.listNotes(userId),
-      researchHistory: this.listResearch(userId)
+      researchHistory: this.listResearch(userId),
+      calendarEvents: this.listCalendarEvents(userId),
+      tasks: this.listTasks(userId)
     }
   },
 
@@ -567,6 +684,8 @@ export const db = {
 
     notesStore.write(notesStore.read().filter(note => note.userId !== userId))
     researchStore.write(researchStore.read().filter(item => item.userId !== userId))
+    eventsStore.write(eventsStore.read().filter(event => event.userId !== userId))
+    tasksStore.write(tasksStore.read().filter(task => task.userId !== userId))
 
     // 7. Remove from pods
     const members = podMembersStore.read().filter(m => m.userId !== userId)

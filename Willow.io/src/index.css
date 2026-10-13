@@ -12,7 +12,7 @@
   --line:         #2a2622;
   --text:         #e9e0d0;
   --muted:        #8d8576;
-  --accent:       #e8c98c;
+  --accent:       #dcbe82;
   --font:         "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
 
   /* Harmonized aliases for existing components */
@@ -25,7 +25,7 @@
   --text-2:       #d1c8b8;
   --text-h:       #f5ede0;
 
-  --accent-2:     #f4dcad;
+  --accent-2:     #dfc185;
   --accent-glow:  rgba(232, 201, 140, 0.18);
   --accent-subtle:rgba(232, 201, 140, 0.08);
 

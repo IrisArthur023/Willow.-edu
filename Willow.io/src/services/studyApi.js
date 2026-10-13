@@ -20,7 +20,155 @@ function getLocalKey(userId, name) {
   return `willow_${userId || 'guest'}_${name}`
 }
 
+function readLocalList(userId, name) {
+  try {
+    const raw = localStorage.getItem(getLocalKey(userId, name))
+    return raw ? JSON.parse(raw) : []
+  } catch {
+    return []
+  }
+}
+
+function writeLocalList(userId, name, items) {
+  localStorage.setItem(getLocalKey(userId, name), JSON.stringify(items))
+}
+
 export const studyApi = {
+  // Student calendar and task data. Local copies keep the core planner usable offline.
+  async getEvents(userId) {
+    try {
+      const res = await fetch(`${API_BASE}/events`, { headers: getHeaders(userId) })
+      if (res.ok) {
+        const data = await res.json()
+        writeLocalList(userId, 'events', data.events || [])
+        return data.events || []
+      }
+    } catch (_) {}
+    return readLocalList(userId, 'events')
+  },
+
+  async createEvent(userId, eventData = {}) {
+    try {
+      const res = await fetch(`${API_BASE}/events`, { method: 'POST', headers: getHeaders(userId), body: JSON.stringify(eventData) })
+      const data = await res.json().catch(() => ({}))
+      if (res.ok) {
+        const events = readLocalList(userId, 'events').filter(item => item.id !== data.event.id)
+        writeLocalList(userId, 'events', [...events, data.event].sort((a, b) => a.start.localeCompare(b.start)))
+        return data.event
+      }
+      if (res.status < 500) throw new Error(data.message || 'Unable to create calendar event.')
+    } catch (error) {
+      if (error.message && !/fetch|network/i.test(error.message)) throw error
+    }
+    const now = new Date().toISOString()
+    const event = { ...eventData, id: `evt_${Date.now()}`, userId, type: eventData.type || 'class', source: eventData.source || 'manual', createdAt: now, updatedAt: now }
+    const events = readLocalList(userId, 'events').filter(item => item.id !== event.id)
+    writeLocalList(userId, 'events', [...events, event].sort((a, b) => String(a.start).localeCompare(String(b.start))))
+    return event
+  },
+
+  async updateEvent(userId, id, patch = {}) {
+    try {
+      const res = await fetch(`${API_BASE}/events/${encodeURIComponent(id)}`, { method: 'PATCH', headers: getHeaders(userId), body: JSON.stringify(patch) })
+      const data = await res.json().catch(() => ({}))
+      if (res.ok) {
+        const updated = data.event
+        writeLocalList(userId, 'events', readLocalList(userId, 'events').map(item => item.id === id ? updated : item).sort((a, b) => a.start.localeCompare(b.start)))
+        return updated
+      }
+      if (res.status < 500) throw new Error(data.message || 'Unable to update calendar event.')
+    } catch (error) {
+      if (error.message && !/fetch|network/i.test(error.message)) throw error
+    }
+    const events = readLocalList(userId, 'events')
+    const updated = events.find(item => item.id === id)
+    if (!updated) throw new Error('Calendar event not found.')
+    Object.assign(updated, patch, { updatedAt: new Date().toISOString() })
+    writeLocalList(userId, 'events', events.sort((a, b) => a.start.localeCompare(b.start)))
+    return updated
+  },
+
+  async deleteEvent(userId, id) {
+    try {
+      const res = await fetch(`${API_BASE}/events/${encodeURIComponent(id)}`, { method: 'DELETE', headers: getHeaders(userId) })
+      if (!res.ok && res.status < 500) {
+        const data = await res.json().catch(() => ({}))
+        throw new Error(data.message || 'Unable to delete calendar event.')
+      }
+    } catch (error) {
+      if (error.message && !/fetch|network/i.test(error.message)) throw error
+    }
+    writeLocalList(userId, 'events', readLocalList(userId, 'events').filter(item => item.id !== id))
+    const tasks = readLocalList(userId, 'tasks').map(task => task.eventId === id ? { ...task, eventId: null } : task)
+    writeLocalList(userId, 'tasks', tasks)
+  },
+
+  async getTasks(userId) {
+    try {
+      const res = await fetch(`${API_BASE}/tasks`, { headers: getHeaders(userId) })
+      if (res.ok) {
+        const data = await res.json()
+        writeLocalList(userId, 'tasks', data.tasks || [])
+        return data.tasks || []
+      }
+    } catch (_) {}
+    return readLocalList(userId, 'tasks')
+  },
+
+  async createTask(userId, taskData = {}) {
+    try {
+      const res = await fetch(`${API_BASE}/tasks`, { method: 'POST', headers: getHeaders(userId), body: JSON.stringify(taskData) })
+      const data = await res.json().catch(() => ({}))
+      if (res.ok) {
+        const tasks = readLocalList(userId, 'tasks').filter(item => item.id !== data.task.id)
+        writeLocalList(userId, 'tasks', [...tasks, data.task].sort((a, b) => (a.dueAt || '').localeCompare(b.dueAt || '')))
+        return data.task
+      }
+      if (res.status < 500) throw new Error(data.message || 'Unable to create task.')
+    } catch (error) {
+      if (error.message && !/fetch|network/i.test(error.message)) throw error
+    }
+    const now = new Date().toISOString()
+    const task = { ...taskData, id: `task_${Date.now()}`, userId, priority: taskData.priority || 'medium', status: taskData.status || 'not_started', subtasks: taskData.subtasks || [], createdAt: now, updatedAt: now }
+    const tasks = readLocalList(userId, 'tasks').filter(item => item.id !== task.id)
+    writeLocalList(userId, 'tasks', [...tasks, task].sort((a, b) => (a.dueAt || '').localeCompare(b.dueAt || '')))
+    return task
+  },
+
+  async updateTask(userId, id, patch = {}) {
+    try {
+      const res = await fetch(`${API_BASE}/tasks/${encodeURIComponent(id)}`, { method: 'PATCH', headers: getHeaders(userId), body: JSON.stringify(patch) })
+      const data = await res.json().catch(() => ({}))
+      if (res.ok) {
+        const updated = data.task
+        writeLocalList(userId, 'tasks', readLocalList(userId, 'tasks').map(item => item.id === id ? updated : item).sort((a, b) => (a.dueAt || '').localeCompare(b.dueAt || '')))
+        return updated
+      }
+      if (res.status < 500) throw new Error(data.message || 'Unable to update task.')
+    } catch (error) {
+      if (error.message && !/fetch|network/i.test(error.message)) throw error
+    }
+    const tasks = readLocalList(userId, 'tasks')
+    const updated = tasks.find(item => item.id === id)
+    if (!updated) throw new Error('Task not found.')
+    Object.assign(updated, patch, { updatedAt: new Date().toISOString() })
+    writeLocalList(userId, 'tasks', tasks.sort((a, b) => (a.dueAt || '').localeCompare(b.dueAt || '')))
+    return updated
+  },
+
+  async deleteTask(userId, id) {
+    try {
+      const res = await fetch(`${API_BASE}/tasks/${encodeURIComponent(id)}`, { method: 'DELETE', headers: getHeaders(userId) })
+      if (!res.ok && res.status < 500) {
+        const data = await res.json().catch(() => ({}))
+        throw new Error(data.message || 'Unable to delete task.')
+      }
+    } catch (error) {
+      if (error.message && !/fetch|network/i.test(error.message)) throw error
+    }
+    writeLocalList(userId, 'tasks', readLocalList(userId, 'tasks').filter(item => item.id !== id))
+  },
+
   async researchTopic(topic) {
     const storageKey = 'willow_ed_install_id'
     let installId = localStorage.getItem(storageKey)
@@ -470,6 +618,8 @@ export const studyApi = {
       budget: await this.getBudget(userId),
       sessions: await this.getSessions(userId),
       expenses: await this.getExpenses(userId),
+      events: await this.getEvents(userId),
+      tasks: await this.getTasks(userId),
       calendar: await this.getCalendarConnection(userId),
       voice: await this.getVoiceSettings(userId)
     }
@@ -496,6 +646,8 @@ export const studyApi = {
     localStorage.removeItem(getLocalKey(userId, 'budget'))
     localStorage.removeItem(getLocalKey(userId, 'sessions'))
     localStorage.removeItem(getLocalKey(userId, 'expenses'))
+    localStorage.removeItem(getLocalKey(userId, 'events'))
+    localStorage.removeItem(getLocalKey(userId, 'tasks'))
     localStorage.removeItem(getLocalKey(userId, 'calendar'))
     localStorage.removeItem(getLocalKey(userId, 'voice'))
     return { success: true }

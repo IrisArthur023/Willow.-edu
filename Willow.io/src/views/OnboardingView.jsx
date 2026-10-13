@@ -116,8 +116,8 @@ export default function OnboardingView() {
         setGcalStatus('connected')
       }
 
-      // Mark completed and navigate to weekly summary
-      setLocation('/focus')
+      // Mark completed and open the student calendar.
+      setLocation('/calendar')
     } catch (err) {
       if (connectGcal) setGcalStatus('error')
       console.error('Failed saving onboarding answers:', err)
