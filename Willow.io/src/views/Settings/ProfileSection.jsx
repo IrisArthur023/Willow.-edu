@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import { useAuth } from '../../AuthContext'
 import { studyApi } from '../../services/studyApi'
-import { Save, Check } from 'lucide-react'
+import Avatar from '../../components/Avatar'
+import { Save, Check, Camera, Trash2, LogOut } from 'lucide-react'
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 const CURRENCIES = [
@@ -17,10 +18,12 @@ const CURRENCIES = [
 ]
 
 export default function ProfileSection() {
-  const { user } = useAuth()
+  const { user, updateAvatar, logout } = useAuth()
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [savedMsg, setSavedMsg] = useState('')
+  const [avatarError, setAvatarError] = useState('')
+  const fileInputRef = useRef(null)
 
   const [course, setCourse]                     = useState('')
   const [level, setLevel]                       = useState('university_yr1')
@@ -34,6 +37,8 @@ export default function ProfileSection() {
   const [monthlyBudgetMajor, setMonthlyBudgetMajor] = useState(50)
 
   const userId = user?.uid || user?.id
+  const userName = user?.username || user?.displayName || user?.email?.split('@')[0] || 'Student'
+  const accountType = user?.localOnly ? 'Guest session' : 'Signed in'
 
   useEffect(() => {
     if (!userId) return
@@ -81,14 +86,65 @@ export default function ProfileSection() {
     }
   }
 
+  async function handleAvatarPick(e) {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    setAvatarError('')
+    if (!file.type.startsWith('image/')) {
+      setAvatarError('Please choose an image file.')
+      return
+    }
+    try {
+      updateAvatar(await fileToAvatar(file))
+    } catch (err) {
+      console.error('Could not load avatar image:', err)
+      setAvatarError('That image could not be used. Try a different file.')
+    }
+  }
+
   if (loading) return <div className="view-loading"><span className="spinner" /></div>
 
   return (
     <section className="settings-section-panel">
       <header className="section-panel-header">
         <h2>Profile</h2>
-        <p className="section-panel-sub">Your academic profile, schedule preferences, and currency.</p>
+        <p className="section-panel-sub">Your account, academic profile, schedule preferences, and currency.</p>
       </header>
+
+      <div className="settings-block account-block">
+        <h3>Account</h3>
+        <div className="account-summary">
+          <Avatar user={user} size={64} />
+          <div className="account-details">
+            <span className="account-name">{userName}</span>
+            <span className="account-email">{user?.email || 'Local account'}</span>
+            <span className="account-badge">{accountType}</span>
+          </div>
+          <div className="account-avatar-actions">
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              hidden
+              onChange={handleAvatarPick}
+            />
+            <button
+              type="button"
+              className="btn-ghost"
+              onClick={() => fileInputRef.current?.click()}
+            >
+              <Camera size={14} /> {user?.avatar ? 'Change photo' : 'Add photo'}
+            </button>
+            {user?.avatar && (
+              <button type="button" className="btn-ghost" onClick={() => updateAvatar(null)}>
+                <Trash2 size={14} /> Remove
+              </button>
+            )}
+          </div>
+        </div>
+        {avatarError && <p className="auth-error" role="alert">{avatarError}</p>}
+      </div>
 
       <form onSubmit={handleSave} className="settings-form">
         {/* Academic */}
@@ -201,6 +257,31 @@ export default function ProfileSection() {
           )}
         </div>
       </form>
+
+      <div className="settings-block signout-block">
+        <div className="signout-copy">
+          <span className="signout-title">Sign out</span>
+          <p className="signout-sub">You will return to the sign-in screen. Your planner entries stay saved on this device.</p>
+        </div>
+        <button type="button" className="btn-danger-outline" onClick={() => logout()}>
+          <LogOut size={15} /> Sign out
+        </button>
+      </div>
     </section>
   )
+}
+
+async function fileToAvatar(file) {
+  const bitmap = await createImageBitmap(file)
+  const size = 256
+  const canvas = document.createElement('canvas')
+  canvas.width = size
+  canvas.height = size
+  const ctx = canvas.getContext('2d')
+  const scale = Math.max(size / bitmap.width, size / bitmap.height)
+  const width = bitmap.width * scale
+  const height = bitmap.height * scale
+  ctx.drawImage(bitmap, (size - width) / 2, (size - height) / 2, width, height)
+  if (typeof bitmap.close === 'function') bitmap.close()
+  return canvas.toDataURL('image/jpeg', 0.86)
 }

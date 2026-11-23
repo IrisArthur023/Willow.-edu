@@ -4,13 +4,17 @@ import {
   signInWithEmailAndPassword,
   GoogleAuthProvider,
   signInWithPopup,
+  updateProfile,
 } from 'firebase/auth'
 import { auth } from './Auth/firebase'
+import { useAuth } from './AuthContext'
 
 const provider = new GoogleAuthProvider()
 
 export default function AuthPage() {
+  const { login } = useAuth()
   const [mode, setMode] = useState('signin') // 'signin' | 'signup'
+  const [username, setUsername] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
@@ -22,9 +26,111 @@ export default function AuthPage() {
     setLoading(true)
     try {
       if (mode === 'signup') {
-        await createUserWithEmailAndPassword(auth, email, password)
+        const cleanUsername = username.trim()
+        if (!cleanUsername) {
+          setError('Please choose a username.')
+          setLoading(false)
+          return
+        }
+        if (cleanUsername.length < 2) {
+          setError('Username must be at least 2 characters.')
+          setLoading(false)
+          return
+        }
+        const cleanEmail = email.trim()
+        if (!cleanEmail.includes('@') || !cleanEmail.includes('.')) {
+          setError('Please enter a valid email address.')
+          setLoading(false)
+          return
+        }
+        if (password.length < 6) {
+          setError('Password must be at least 6 characters.')
+          setLoading(false)
+          return
+        }
+        const cred = await createUserWithEmailAndPassword(auth, cleanEmail, password)
+        if (cred.user) {
+          try {
+            await updateProfile(cred.user, { displayName: cleanUsername })
+          } catch (profileErr) {
+            console.warn('Could not set displayName on Firebase user:', profileErr)
+          }
+
+          // Cache username in local lookup maps for instant client access and username login
+          try {
+            localStorage.setItem(`willow_user_${cred.user.uid}_username`, cleanUsername)
+            localStorage.setItem(`willow_user_${cleanEmail.toLowerCase()}_username`, cleanUsername)
+            const lookups = JSON.parse(localStorage.getItem('willow_username_lookup') || '{}')
+            lookups[cleanUsername.toLowerCase()] = cleanEmail.toLowerCase()
+            localStorage.setItem('willow_username_lookup', JSON.stringify(lookups))
+          } catch (_) {}
+
+          login({
+            ...cred.user,
+            uid: cred.user.uid,
+            id: cred.user.uid,
+            email: cred.user.email,
+            username: cleanUsername,
+            displayName: cleanUsername,
+            name: cleanUsername,
+          })
+        }
       } else {
-        await signInWithEmailAndPassword(auth, email, password)
+        const inputVal = email.trim()
+        if (!inputVal) {
+          setError('Please enter your email or username.')
+          setLoading(false)
+          return
+        }
+
+        let targetEmail = inputVal
+        // If no @ symbol, resolve username to email
+        if (!targetEmail.includes('@')) {
+          const lookups = JSON.parse(localStorage.getItem('willow_username_lookup') || '{}')
+          const matched = lookups[targetEmail.toLowerCase()]
+          if (matched) {
+            targetEmail = matched
+          } else {
+            let found = null
+            for (let i = 0; i < localStorage.length; i++) {
+              const k = localStorage.key(i)
+              if (k && k.endsWith('_username')) {
+                const v = localStorage.getItem(k)
+                if (v && v.toLowerCase() === targetEmail.toLowerCase()) {
+                  if (k.includes('@')) {
+                    found = k.replace('willow_user_', '').replace('_username', '')
+                    break
+                  }
+                }
+              }
+            }
+            if (found) {
+              targetEmail = found
+            } else {
+              setError('Username not found. Please sign in with your registered email.')
+              setLoading(false)
+              return
+            }
+          }
+        }
+
+        const cred = await signInWithEmailAndPassword(auth, targetEmail, password)
+        if (cred.user) {
+          const storedUsername =
+            localStorage.getItem(`willow_user_${cred.user.uid}_username`) ||
+            (cred.user.email ? localStorage.getItem(`willow_user_${cred.user.email.toLowerCase()}_username`) : null) ||
+            cred.user.displayName ||
+            cred.user.email?.split('@')[0]
+          login({
+            ...cred.user,
+            uid: cred.user.uid,
+            id: cred.user.uid,
+            email: cred.user.email,
+            username: storedUsername,
+            displayName: storedUsername,
+            name: storedUsername,
+          })
+        }
       }
     } catch (err) {
       setError(friendlyError(err.code || err.message))
@@ -37,7 +143,29 @@ export default function AuthPage() {
     setError('')
     setLoading(true)
     try {
-      await signInWithPopup(auth, provider)
+      const cred = await signInWithPopup(auth, provider)
+      if (cred.user) {
+        const gUsername = cred.user.displayName || cred.user.email?.split('@')[0] || 'Student'
+        try {
+          localStorage.setItem(`willow_user_${cred.user.uid}_username`, gUsername)
+          if (cred.user.email) {
+            localStorage.setItem(`willow_user_${cred.user.email.toLowerCase()}_username`, gUsername)
+            const lookups = JSON.parse(localStorage.getItem('willow_username_lookup') || '{}')
+            lookups[gUsername.toLowerCase()] = cred.user.email.toLowerCase()
+            localStorage.setItem('willow_username_lookup', JSON.stringify(lookups))
+          }
+        } catch (_) {}
+
+        login({
+          ...cred.user,
+          uid: cred.user.uid,
+          id: cred.user.uid,
+          email: cred.user.email,
+          username: gUsername,
+          displayName: gUsername,
+          name: gUsername,
+        })
+      }
     } catch (err) {
       setError(friendlyError(err.code || err.message))
     } finally {
@@ -67,8 +195,8 @@ export default function AuthPage() {
         </h1>
         <p className="auth-sub">
           {mode === 'signin'
-            ? 'Sign in to your Willow account.'
-            : 'Create your free Willow account.'}
+            ? 'Sign in with your email or username.'
+            : 'Create your free Willow account with a username.'}
         </p>
 
         <button className="btn-google" onClick={handleGoogle} disabled={loading} type="button">
@@ -81,19 +209,56 @@ export default function AuthPage() {
           Continue with Google
         </button>
 
+        <button
+          type="button"
+          className="btn-google"
+          style={{ marginTop: 8, background: '#1c1916', color: '#e6ded2', border: '1px solid #38332c' }}
+          onClick={() => {
+            login({
+              uid: 'guest_student',
+              id: 'guest_student',
+              email: 'student@willow.edu',
+              username: 'Student',
+              displayName: 'Student',
+              name: 'Student',
+              localOnly: true,
+            })
+          }}
+        >
+          Explore Planner as Guest →
+        </button>
+
         <div className="auth-divider"><span>or</span></div>
 
         <form onSubmit={handleSubmit} className="auth-form" noValidate>
-          <label htmlFor="auth-email">Email</label>
+          {mode === 'signup' && (
+            <>
+              <label htmlFor="auth-username">Username</label>
+              <input
+                id="auth-username"
+                type="text"
+                value={username}
+                onChange={e => setUsername(e.target.value)}
+                placeholder="e.g. alex24"
+                required
+                autoComplete="username"
+              />
+            </>
+          )}
+
+          <label htmlFor="auth-email">
+            {mode === 'signup' ? 'Email' : 'Email or Username'}
+          </label>
           <input
             id="auth-email"
-            type="email"
+            type={mode === 'signup' ? 'email' : 'text'}
             value={email}
             onChange={e => setEmail(e.target.value)}
-            placeholder="you@example.com"
+            placeholder={mode === 'signup' ? 'you@example.com' : 'you@example.com or username'}
             required
-            autoComplete="email"
+            autoComplete={mode === 'signup' ? 'email' : 'username'}
           />
+
           <label htmlFor="auth-password">Password</label>
           <input
             id="auth-password"
@@ -125,14 +290,36 @@ export default function AuthPage() {
 
 function friendlyError(code) {
   switch (code) {
-    case 'auth/email-already-in-use': return 'That email is already registered. Sign in instead.'
-    case 'auth/invalid-email': return 'Please enter a valid email address.'
-    case 'auth/weak-password': return 'Password must be at least 6 characters.'
+    case 'auth/email-already-in-use':
+      return 'That email is already registered. Sign in instead.'
+    case 'auth/invalid-email':
+      return 'Please enter a valid email address.'
+    case 'auth/weak-password':
+      return 'Password must be at least 6 characters.'
     case 'auth/user-not-found':
     case 'auth/wrong-password':
-    case 'auth/invalid-credential': return 'Incorrect email or password.'
-    case 'auth/too-many-requests': return 'Too many attempts. Please wait a moment.'
-    case 'auth/popup-closed-by-user': return ''
-    default: return 'Something went wrong. Please try again.'
+    case 'auth/invalid-credential':
+    case 'auth/invalid-login-credentials':
+      return 'Incorrect email, username, or password.'
+    case 'auth/too-many-requests':
+      return 'Too many attempts. Please wait a moment.'
+    case 'auth/operation-not-allowed':
+      return 'Sign-in method is not enabled. Please enable Email/Password (and Google) in your Firebase Console (Authentication > Sign-in method).'
+    case 'auth/unauthorized-domain':
+      return 'This domain is not authorized. Please add localhost to Authorized Domains in Firebase Console (Authentication > Settings).'
+    case 'auth/network-request-failed':
+      return 'Network error. Please check your internet connection.'
+    case 'auth/api-key-not-valid':
+    case 'auth/invalid-api-key':
+      return 'Firebase API key is not valid. Please check your Firebase configuration.'
+    case 'auth/popup-closed-by-user':
+      return ''
+    case 'auth/popup-blocked':
+      return 'Popup was blocked by your browser. Please allow popups for sign-in.'
+    default:
+      if (typeof code === 'string' && code.startsWith('auth/')) {
+        return `Firebase error: ${code}`
+      }
+      return code || 'Something went wrong. Please try again.'
   }
 }

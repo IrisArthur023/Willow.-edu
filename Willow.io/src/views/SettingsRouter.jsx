@@ -1,11 +1,12 @@
 import React from 'react'
 import { useLocation, Redirect } from 'wouter'
-import SettingsShell   from './Settings/SettingsShell'
-import ProfileSection  from './Settings/ProfileSection'
-import VoiceSection     from './Settings/VoiceSection'
-import AISection        from './Settings/AISection'
-import BillingSection   from './Settings/BillingSection'
-import PrivacySection   from './Settings/PrivacySection'
+import SettingsShell               from './Settings/SettingsShell'
+import ProfileSection              from './Settings/ProfileSection'
+import WhatsAppNotificationSection from './Settings/WhatsAppNotificationSection'
+import VoiceSection                from './Settings/VoiceSection'
+import AISection                   from './Settings/AISection'
+import BillingSection              from './Settings/BillingSection'
+import PrivacySection              from './Settings/PrivacySection'
 
 export default function SettingsRouter() {
   const [location] = useLocation()
@@ -15,6 +16,10 @@ export default function SettingsRouter() {
         location.startsWith('/settings/spending') ||
         location.startsWith('/settings/summary')) {
       return <Redirect to="/settings/profile" replace />
+    }
+    if (location.startsWith('/settings/notifications') ||
+        location.startsWith('/settings/whatsapp')) {
+      return <WhatsAppNotificationSection />
     }
     if (location.startsWith('/settings/voice'))    return <VoiceSection />
     if (location.startsWith('/settings/ai'))       return <AISection />

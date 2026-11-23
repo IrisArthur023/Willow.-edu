@@ -33,6 +33,19 @@ function writeLocalList(userId, name, items) {
   localStorage.setItem(getLocalKey(userId, name), JSON.stringify(items))
 }
 
+const TITLE_MARKERS = /^(\*\*|__|\*|_|~~|`)+|(\*\*|__|\*|_|~~|`)+$/g
+function noteTitleFromBody(body = '') {
+  for (const line of String(body || '').split(/\r?\n/)) {
+    const title = line.trim()
+      .replace(/^#+\s*/, '')
+      .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+      .replace(TITLE_MARKERS, '')
+      .trim()
+    if (title) return title
+  }
+  return 'Untitled'
+}
+
 export const studyApi = {
   // Student calendar and task data. Local copies keep the core planner usable offline.
   async getEvents(userId) {
@@ -129,13 +142,36 @@ export const studyApi = {
       if (error.message && !/fetch|network/i.test(error.message)) throw error
     }
     const now = new Date().toISOString()
-    const task = { ...taskData, id: `task_${Date.now()}`, userId, priority: taskData.priority || 'medium', status: taskData.status || 'not_started', subtasks: taskData.subtasks || [], createdAt: now, updatedAt: now }
+    const isDone = taskData.status === 'done'
+    const completedAt = taskData.completedAt || (isDone ? now : null)
+    const overdueAt = taskData.overdueAt || (completedAt ? new Date(new Date(completedAt).getTime() + 24 * 60 * 60 * 1000).toISOString() : null)
+    const task = {
+      ...taskData,
+      id: `task_${Date.now()}`,
+      userId,
+      priority: taskData.priority || 'medium',
+      status: taskData.status || 'not_started',
+      subtasks: taskData.subtasks || [],
+      createdAt: now,
+      updatedAt: now,
+      completedAt,
+      overdueAt,
+    }
     const tasks = readLocalList(userId, 'tasks').filter(item => item.id !== task.id)
     writeLocalList(userId, 'tasks', [...tasks, task].sort((a, b) => (a.dueAt || '').localeCompare(b.dueAt || '')))
     return task
   },
 
   async updateTask(userId, id, patch = {}) {
+    if (patch.status === 'done' && !patch.completedAt) {
+      const now = new Date().toISOString()
+      patch.completedAt = now
+      patch.overdueAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString()
+    } else if (patch.status && patch.status !== 'done') {
+      patch.completedAt = null
+      patch.overdueAt = null
+    }
+
     try {
       const res = await fetch(`${API_BASE}/tasks/${encodeURIComponent(id)}`, { method: 'PATCH', headers: getHeaders(userId), body: JSON.stringify(patch) })
       const data = await res.json().catch(() => ({}))
@@ -192,36 +228,231 @@ export const studyApi = {
     return data
   },
 
-  async getNotes() {
-    const res = await apiFetch(`${API_BASE}/notes`, { headers: getHeaders() })
-    const data = await res.json()
-    if (!res.ok) throw new Error(data.message || 'Unable to load notes.')
-    return data.notes || []
+  // Helper to derive title and snippet locally when offline
+  deriveTitleAndSnippet(body = '') {
+    const lines = String(body || '').split(/\r?\n/)
+    let title = 'Untitled'
+    let titleIdx = -1
+    for (let i = 0; i < lines.length; i++) {
+      const raw = lines[i].trim()
+      if (raw.length > 0) {
+        title = noteTitleFromBody(raw)
+        titleIdx = i
+        break
+      }
+    }
+    let snippet = ''
+    if (titleIdx !== -1 && titleIdx < lines.length - 1) {
+      snippet = lines.slice(titleIdx + 1).map(l => l.trim()).filter(Boolean).join(' ').slice(0, 160)
+    }
+    return { title, snippet }
   },
 
-  async createNote(note = {}) {
-    const res = await apiFetch(`${API_BASE}/notes`, {
-      method: 'POST', headers: getHeaders(), body: JSON.stringify(note),
-    })
-    const data = await res.json()
-    if (!res.ok) throw new Error(data.message || 'Unable to create note.')
-    return data.note
+  async getNotes(userId, params = {}) {
+    const uid = typeof userId === 'string' ? userId : (auth?.currentUser?.uid || '')
+    const opts = typeof userId === 'object' && userId !== null ? userId : params
+    const query = new URLSearchParams()
+    if (opts.courseId || opts.course_id) query.set('course_id', opts.courseId || opts.course_id)
+    if (opts.q) query.set('q', opts.q)
+    if (opts.trash) query.set('trash', 'true')
+    const qs = query.toString() ? `?${query.toString()}` : ''
+
+    try {
+      const res = await apiFetch(`${API_BASE}/notes${qs}`, { headers: getHeaders(uid) })
+      if (res.ok) {
+        const data = await res.json()
+        if (!opts.trash && !opts.courseId && !opts.q) {
+          writeLocalList(uid, 'notes', data.notes || [])
+        }
+        return data.notes || []
+      }
+    } catch (_) {}
+
+    // Offline fallback
+    const all = readLocalList(uid, 'notes')
+    const isTrash = Boolean(opts.trash)
+    return all
+      .filter(n => {
+        const isDeleted = Boolean(n.deletedAt || n.deleted_at)
+        if (isTrash ? !isDeleted : isDeleted) return false
+        const cId = opts.courseId || opts.course_id
+        if (cId && n.courseId !== cId && n.course_id !== cId) return false
+        if (opts.q && typeof opts.q === 'string' && opts.q.trim()) {
+          const qText = opts.q.toLowerCase().trim()
+          if (!(n.body || '').toLowerCase().includes(qText)) return false
+        }
+        return true
+      })
+      .map(n => {
+        const { title, snippet } = this.deriveTitleAndSnippet(n.body)
+        return { ...n, title, snippet }
+      })
+      .sort((a, b) => {
+        const aPinned = a.pinned ? 1 : 0
+        const bPinned = b.pinned ? 1 : 0
+        if (aPinned !== bPinned) return bPinned - aPinned
+        return (b.updatedAt || b.updated_at || '').localeCompare(a.updatedAt || a.updated_at || '')
+      })
   },
 
-  async updateNote(id, patch = {}) {
-    const res = await apiFetch(`${API_BASE}/notes/${encodeURIComponent(id)}`, {
-      method: 'PATCH', headers: getHeaders(), body: JSON.stringify(patch),
-    })
-    const data = await res.json()
-    if (!res.ok) throw new Error(data.message || 'Unable to save note.')
-    return data.note
+  async getNote(userId, id) {
+    const uid = typeof userId === 'string' ? userId : (auth?.currentUser?.uid || '')
+    const noteId = typeof userId === 'string' ? id : userId
+    try {
+      const res = await apiFetch(`${API_BASE}/notes/${encodeURIComponent(noteId)}`, { headers: getHeaders(uid) })
+      if (res.ok) {
+        const data = await res.json()
+        return data.note
+      }
+    } catch (_) {}
+    const list = readLocalList(uid, 'notes')
+    const found = list.find(n => n.id === noteId)
+    if (!found) return null
+    const { title, snippet } = this.deriveTitleAndSnippet(found.body)
+    return { ...found, title, snippet }
   },
 
-  async deleteNote(id) {
-    const res = await apiFetch(`${API_BASE}/notes/${encodeURIComponent(id)}`, {
-      method: 'DELETE', headers: getHeaders(),
-    })
-    if (!res.ok) throw new Error('Unable to delete note.')
+  async createNote(userId, noteData = {}) {
+    const uid = typeof userId === 'string' ? userId : (auth?.currentUser?.uid || '')
+    const payload = typeof userId === 'object' && userId !== null ? userId : noteData
+    try {
+      const res = await apiFetch(`${API_BASE}/notes`, {
+        method: 'POST',
+        headers: getHeaders(uid),
+        body: JSON.stringify(payload),
+      })
+      if (res.ok) {
+        const data = await res.json()
+        const local = readLocalList(uid, 'notes').filter(n => n.id !== data.note.id)
+        writeLocalList(uid, 'notes', [data.note, ...local])
+        return data.note
+      }
+      if (res.status === 404) {
+        throw new Error('Course or session not found or does not belong to your account.')
+      }
+    } catch (err) {
+      if (err.message && !/fetch|network/i.test(err.message)) throw err
+    }
+    const now = new Date().toISOString()
+    const { title, snippet } = this.deriveTitleAndSnippet(payload.body || '')
+    const fallbackNote = {
+      id: `note_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+      userId: uid,
+      courseId: payload.courseId || payload.course_id || null,
+      course_id: payload.courseId || payload.course_id || null,
+      sessionId: payload.sessionId || payload.session_id || null,
+      session_id: payload.sessionId || payload.session_id || null,
+      body: String(payload.body || ''),
+      pinned: Boolean(payload.pinned),
+      createdAt: now,
+      created_at: now,
+      updatedAt: now,
+      updated_at: now,
+      deletedAt: null,
+      deleted_at: null,
+      title,
+      snippet,
+    }
+    const local = readLocalList(uid, 'notes').filter(n => n.id !== fallbackNote.id)
+    writeLocalList(uid, 'notes', [fallbackNote, ...local])
+    return fallbackNote
+  },
+
+  async updateNote(userId, id, patch = {}) {
+    const uid = typeof userId === 'string' ? userId : (auth?.currentUser?.uid || '')
+    const noteId = typeof userId === 'string' ? id : userId
+    const payload = typeof userId === 'string' ? patch : id
+    try {
+      const res = await apiFetch(`${API_BASE}/notes/${encodeURIComponent(noteId)}`, {
+        method: 'PATCH',
+        headers: getHeaders(uid),
+        body: JSON.stringify(payload),
+      })
+      if (res.ok) {
+        const data = await res.json()
+        const local = readLocalList(uid, 'notes').map(n => n.id === noteId ? data.note : n)
+        writeLocalList(uid, 'notes', local)
+        return data.note
+      }
+      if (res.status === 404) {
+        throw new Error('Note, course, or session not found.')
+      }
+    } catch (err) {
+      if (err.message && !/fetch|network/i.test(err.message)) throw err
+    }
+    const local = readLocalList(uid, 'notes')
+    const item = local.find(n => n.id === noteId)
+    if (!item) throw new Error('Note not found.')
+    Object.assign(item, payload, { updatedAt: new Date().toISOString(), updated_at: new Date().toISOString() })
+    const { title, snippet } = this.deriveTitleAndSnippet(item.body || '')
+    item.title = title
+    item.snippet = snippet
+    writeLocalList(uid, 'notes', local)
+    return item
+  },
+
+  async deleteNote(userId, id) {
+    const uid = typeof userId === 'string' ? userId : (auth?.currentUser?.uid || '')
+    const noteId = typeof userId === 'string' ? id : userId
+    try {
+      const res = await apiFetch(`${API_BASE}/notes/${encodeURIComponent(noteId)}`, {
+        method: 'DELETE',
+        headers: getHeaders(uid),
+      })
+      if (!res.ok && res.status < 500) throw new Error('Unable to soft delete note.')
+    } catch (err) {
+      if (err.message && !/fetch|network/i.test(err.message)) throw err
+    }
+    const local = readLocalList(uid, 'notes')
+    const item = local.find(n => n.id === noteId)
+    if (item) {
+      item.deletedAt = new Date().toISOString()
+      item.deleted_at = item.deletedAt
+      writeLocalList(uid, 'notes', local)
+    }
+  },
+
+  async restoreNote(userId, id) {
+    const uid = typeof userId === 'string' ? userId : (auth?.currentUser?.uid || '')
+    const noteId = typeof userId === 'string' ? id : userId
+    try {
+      const res = await apiFetch(`${API_BASE}/notes/${encodeURIComponent(noteId)}/restore`, {
+        method: 'POST',
+        headers: getHeaders(uid),
+      })
+      if (res.ok) {
+        const data = await res.json()
+        const local = readLocalList(uid, 'notes').map(n => n.id === noteId ? data.note : n)
+        writeLocalList(uid, 'notes', local)
+        return data.note
+      }
+    } catch (err) {
+      if (err.message && !/fetch|network/i.test(err.message)) throw err
+    }
+    const local = readLocalList(uid, 'notes')
+    const item = local.find(n => n.id === noteId)
+    if (item) {
+      item.deletedAt = null
+      item.deleted_at = null
+      writeLocalList(uid, 'notes', local)
+      return item
+    }
+  },
+
+  async permanentDeleteNote(userId, id) {
+    const uid = typeof userId === 'string' ? userId : (auth?.currentUser?.uid || '')
+    const noteId = typeof userId === 'string' ? id : userId
+    try {
+      const res = await apiFetch(`${API_BASE}/notes/${encodeURIComponent(noteId)}/permanent`, {
+        method: 'DELETE',
+        headers: getHeaders(uid),
+      })
+      if (!res.ok && res.status < 500) throw new Error('Unable to delete note permanently.')
+    } catch (err) {
+      if (err.message && !/fetch|network/i.test(err.message)) throw err
+    }
+    const local = readLocalList(uid, 'notes').filter(n => n.id !== noteId)
+    writeLocalList(uid, 'notes', local)
   },
 
   async getResearchHistory() {
@@ -554,6 +785,23 @@ export const studyApi = {
     return { connected: false }
   },
 
+  async syncGoogleCalendar(userId) {
+    try {
+      const res = await fetch(`${API_BASE}/calendar/sync`, {
+        method: 'POST',
+        headers: getHeaders(userId)
+      })
+      if (res.ok) {
+        const data = await res.json()
+        if (data.events) {
+          writeLocalList(userId, 'events', data.events)
+          return data.events
+        }
+      }
+    } catch (_) {}
+    return this.getEvents(userId)
+  },
+
   // ── VOICE SETTINGS ──
   async getVoiceSettings(userId) {
     try {
@@ -748,5 +996,210 @@ export const studyApi = {
       { podId: 'pod_demo_2', podNumber: 'POD-0034', name: 'Calc & Linear Alg', membersCount: 4, points: 2100, rank: 2, bonusStreak: 3 },
       { podId: 'pod_demo_3', podNumber: 'POD-0042', name: 'Late Night Readers', membersCount: 5, points: 1950, rank: 3, bonusStreak: 2 }
     ]
-  }
+  },
+
+  // ── WhatsApp Notifications API ──
+  async getWhatsAppConfig(userId) {
+    try {
+      const raw = localStorage.getItem(getLocalKey(userId, 'whatsapp_config'))
+      if (raw) return JSON.parse(raw)
+    } catch (_) {}
+    return {
+      enabled: false,
+      phone: '',
+      provider: 'auto',
+      notifyOverdue: true,
+      notifyUpcoming: true,
+      notifySchedule: true,
+      dailySummary: true,
+      accountSid: '',
+      authToken: '',
+      fromNumber: '',
+      metaToken: '',
+      phoneNumberId: '',
+      webhookUrl: '',
+    }
+  },
+
+  async saveWhatsAppConfig(userId, config) {
+    localStorage.setItem(getLocalKey(userId, 'whatsapp_config'), JSON.stringify(config))
+    return config
+  },
+
+  async sendWhatsAppNotification(userId, { phone, message, provider, configOverride = {} }) {
+    const config = await this.getWhatsAppConfig(userId)
+    const targetPhone = phone || config.phone
+    if (!targetPhone) {
+      throw new Error('Please enter a WhatsApp phone number with country code (e.g. +1234567890).')
+    }
+    const cleanDigits = targetPhone.replace(/\D/g, '')
+    const waLink = `https://wa.me/${cleanDigits}?text=${encodeURIComponent(message)}`
+
+    const payload = {
+      phone: targetPhone,
+      message,
+      provider: provider || config.provider || 'auto',
+      account_sid: configOverride.accountSid || config.accountSid || undefined,
+      auth_token: configOverride.authToken || config.authToken || undefined,
+      from_number: configOverride.fromNumber || config.fromNumber || undefined,
+      meta_token: configOverride.metaToken || config.metaToken || undefined,
+      phone_number_id: configOverride.phoneNumberId || config.phoneNumberId || undefined,
+      webhook_url: configOverride.webhookUrl || config.webhookUrl || undefined,
+    }
+
+    try {
+      const res = await apiFetch(`${ED_RESEARCH_API}/api/whatsapp/send`, {
+        method: 'POST',
+        headers: getHeaders(userId),
+        body: JSON.stringify(payload),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (res.ok) {
+        return { ...data, waLink }
+      }
+      return {
+        success: false,
+        fallback: true,
+        waLink,
+        error: data.detail || data.error || data.message || 'Delivery error.',
+      }
+    } catch (_) {
+      return {
+        success: false,
+        fallback: true,
+        waLink,
+        error: 'Backend API offline. Click the direct link to dispatch via WhatsApp.',
+      }
+    }
+  },
+
+  // ── Notes ──────────────────────────────────────────────────────────────────
+  // GET  /notes?q=…&trash=0|1
+  async getNotes(userId, opts = {}) {
+    const params = new URLSearchParams()
+    if (opts.q)     params.set('q', opts.q)
+    if (opts.trash) params.set('trash', '1')
+    const qs = params.toString()
+    try {
+      const res = await fetch(`${API_BASE}/notes${qs ? '?' + qs : ''}`, { headers: getHeaders(userId) })
+      if (res.ok) {
+        const data = await res.json()
+        const list = data.notes || data || []
+        if (!opts.q && !opts.trash) writeLocalList(userId, 'notes', list)
+        return list
+      }
+    } catch (_) {}
+    // Offline fallback — filter locally
+    let local = readLocalList(userId, 'notes')
+    if (opts.trash) local = local.filter(n => Boolean(n.deletedAt || n.deleted_at))
+    else            local = local.filter(n => !n.deletedAt && !n.deleted_at)
+    if (opts.q) {
+      const q = opts.q.toLowerCase()
+      local = local.filter(n =>
+        (n.title || '').toLowerCase().includes(q) ||
+        (n.body  || '').toLowerCase().includes(q)
+      )
+    }
+    return local
+  },
+
+  // POST /notes
+  async createNote(userId, noteData = {}) {
+    const body = noteData.body || ''
+    const title = noteTitleFromBody(body)
+    const snippet = body.slice(0, 160).replace(/\n/g, ' ')
+    const now = new Date().toISOString()
+    try {
+      const res = await fetch(`${API_BASE}/notes`, {
+        method: 'POST',
+        headers: getHeaders(userId),
+        body: JSON.stringify({ ...noteData, title }),
+      })
+      if (res.ok) {
+        const data = await res.json()
+        const created = data.note || data
+        const local = readLocalList(userId, 'notes')
+        writeLocalList(userId, 'notes', [created, ...local])
+        return created
+      }
+    } catch (_) {}
+    // Offline — create locally
+    const newNote = {
+      id: `local_${Date.now()}`, title, snippet, body, pinned: Boolean(noteData.pinned),
+      updatedAt: now, created_at: now,
+      courseId: noteData.courseId || null, sessionId: noteData.sessionId || null,
+    }
+    const local = readLocalList(userId, 'notes')
+    writeLocalList(userId, 'notes', [newNote, ...local])
+    return newNote
+  },
+
+  // PATCH /notes/:id
+  async updateNote(userId, noteId, patch = {}) {
+    if (patch.body !== undefined) {
+      patch.title   = noteTitleFromBody(patch.body)
+      patch.snippet = patch.body.slice(0, 160).replace(/\n/g, ' ')
+    }
+    patch.updatedAt = new Date().toISOString()
+    const local = readLocalList(userId, 'notes')
+    writeLocalList(userId, 'notes', local.map(n => n.id === noteId ? { ...n, ...patch } : n))
+    try {
+      const res = await fetch(`${API_BASE}/notes/${noteId}`, {
+        method: 'PATCH',
+        headers: getHeaders(userId),
+        body: JSON.stringify(patch),
+      })
+      if (res.ok) {
+        const data = await res.json()
+        return data.note || data
+      }
+    } catch (_) {}
+    return { id: noteId, ...patch }
+  },
+
+  // DELETE /notes/:id  (soft-delete / move to trash)
+  async deleteNote(userId, noteId) {
+    const now = new Date().toISOString()
+    const local = readLocalList(userId, 'notes')
+    writeLocalList(userId, 'notes', local.map(n => n.id === noteId ? { ...n, deletedAt: now } : n))
+    try {
+      const res = await fetch(`${API_BASE}/notes/${noteId}`, {
+        method: 'DELETE',
+        headers: getHeaders(userId),
+      })
+      return res.ok
+    } catch (_) { return false }
+  },
+
+  // POST /notes/:id/restore
+  async restoreNote(userId, noteId) {
+    const local = readLocalList(userId, 'notes')
+    writeLocalList(userId, 'notes', local.map(n =>
+      n.id === noteId ? { ...n, deletedAt: undefined, deleted_at: undefined } : n
+    ))
+    try {
+      const res = await fetch(`${API_BASE}/notes/${noteId}/restore`, {
+        method: 'POST',
+        headers: getHeaders(userId),
+      })
+      if (res.ok) {
+        const data = await res.json()
+        return data.note || data
+      }
+    } catch (_) {}
+    return local.find(n => n.id === noteId) || null
+  },
+
+  // DELETE /notes/:id/permanent
+  async permanentDeleteNote(userId, noteId) {
+    const local = readLocalList(userId, 'notes')
+    writeLocalList(userId, 'notes', local.filter(n => n.id !== noteId))
+    try {
+      const res = await fetch(`${API_BASE}/notes/${noteId}/permanent`, {
+        method: 'DELETE',
+        headers: getHeaders(userId),
+      })
+      return res.ok
+    } catch (_) { return false }
+  },
 }

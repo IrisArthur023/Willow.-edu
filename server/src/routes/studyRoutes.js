@@ -379,7 +379,7 @@ router.post('/calendar/connect', (req, res) => {
     const authorizationUrl = buildGoogleAuthorizationUrl({
       clientId,
       redirectUri,
-      scope: 'openid email profile https://www.googleapis.com/auth/calendar.freebusy',
+      scope: 'openid email profile https://www.googleapis.com/auth/calendar.events.readonly https://www.googleapis.com/auth/calendar.freebusy',
       state,
       prompt: 'consent',
     })
@@ -424,6 +424,62 @@ router.post('/calendar/disconnect', (req, res) => {
     return res.json({ success: true, calendar: { connected: false }, message: 'Tokens securely deleted.' })
   } catch (err) {
     return res.status(500).json({ error: 'ServerError', message: err.message })
+  }
+})
+
+router.post('/calendar/sync', async (req, res) => {
+  try {
+    const conn = db.getCalendarConnection(req.user.id)
+    if (!conn.connected) {
+      return res.json({ success: false, message: 'Google Calendar is not connected.', events: db.listCalendarEvents(req.user.id) })
+    }
+    const token = await db.getValidCalendarAccessToken(req.user.id)
+    if (!token) {
+      return res.json({ success: false, message: 'Could not obtain valid Google access token.', events: db.listCalendarEvents(req.user.id) })
+    }
+
+    const now = new Date()
+    const oneMonthAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000).toISOString()
+    const threeMonthsAhead = new Date(now.getTime() + 90 * 24 * 60 * 60 * 1000).toISOString()
+
+    const gUrl = `https://www.googleapis.com/calendar/v3/calendars/primary/events?timeMin=${encodeURIComponent(oneMonthAgo)}&timeMax=${encodeURIComponent(threeMonthsAhead)}&singleEvents=true&orderBy=startTime&maxResults=100`
+    const gRes = await fetch(gUrl, {
+      headers: { Authorization: `Bearer ${token}` }
+    })
+
+    if (gRes.ok) {
+      const gData = await gRes.json()
+      const items = gData.items || []
+      const existingEvents = db.listCalendarEvents(req.user.id)
+
+      for (const item of items) {
+        const gId = `gcal_${item.id}`
+        const alreadyExists = existingEvents.some(e => e.id === gId || e.googleEventId === item.id)
+        if (!alreadyExists && item.summary) {
+          const start = item.start?.dateTime || (item.start?.date ? `${item.start.date}T09:00:00.000Z` : null)
+          const end = item.end?.dateTime || (item.end?.date ? `${item.end.date}T10:00:00.000Z` : null)
+          if (start && end) {
+            db.createCalendarEvent(req.user.id, {
+              id: gId,
+              title: item.summary,
+              type: 'class',
+              start,
+              end,
+              source: 'google_calendar',
+              googleEventId: item.id,
+            })
+          }
+        }
+      }
+    }
+
+    return res.json({
+      success: true,
+      events: db.listCalendarEvents(req.user.id),
+      message: 'Calendar synchronized successfully.'
+    })
+  } catch (err) {
+    return res.status(500).json({ error: 'ServerError', message: err.message, events: db.listCalendarEvents(req.user.id) })
   }
 })
 

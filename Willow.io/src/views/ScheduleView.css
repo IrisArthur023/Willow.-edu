@@ -1,0 +1,578 @@
+/* ─────────────────────────────────────────────────────────────
+   Willow.io — Apple Calendar Inspired Dark Minimalist View
+   User Theme:
+   --bg:           #0c0b0a;
+   --panel:        #151311;
+   --line:         #2a2622;
+   --text:         #e9e0d0;
+   --muted:        #8d8576;
+   --accent:       #dcbe82;
+   --font:         "Bradley Hand ITC"
+   ───────────────────────────────────────────────────────────── */
+
+:root {
+  --bg:           #0c0b0a;
+  --panel:        #151311;
+  --line:         #2a2622;
+  --text:         #e9e0d0;
+  --muted:        #8d8576;
+  --accent:       #dcbe82;
+  --font:         "Bradley Hand ITC", 
+
+  --panel-hover:  #1d1a17;
+  --line-soft:    #221e1a;
+  --today-red:    #eb5545;
+  --event-blue:   #2b4865;
+  --event-blue-text: #96cdfd;
+}
+
+.app-main:has(.cal-apple-workspace) {
+  padding: 0 !important;
+  align-items: stretch !important;
+  overflow: hidden !important;
+}
+
+.cal-apple-workspace {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  user-select: none;
+  overflow: hidden;
+}
+
+/* ── 1. Top iPadOS / macOS Style Navigation Bar ── */
+.cal-apple-navbar {
+  height: 54px;
+  padding: 0 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+  flex-shrink: 0;
+  gap: 16px;
+}
+
+.cal-apple-nav-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.cal-apple-back-home {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 14px;
+  border-radius: 8px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  color: var(--accent);
+  text-decoration: none;
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  transition: all 0.15s ease;
+  cursor: pointer;
+}
+
+.cal-apple-back-home:hover {
+  background: var(--panel-hover);
+  border-color: var(--accent);
+  color: #fff;
+  transform: translateX(-1px);
+}
+
+.cal-apple-nav-icons {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cal-apple-icon-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  background: transparent;
+  border: none;
+  color: var(--today-red);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.12s ease;
+}
+
+.cal-apple-icon-btn:hover {
+  background: rgba(235, 85, 69, 0.12);
+}
+
+.cal-apple-icon-btn.neutral {
+  color: var(--muted);
+}
+.cal-apple-icon-btn.neutral:hover {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+/* Center Segmented View Selector: [ Day | Week | Month | Year ] */
+.cal-segmented-control {
+  display: inline-flex;
+  align-items: center;
+  background: #1c1916;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 2px;
+}
+
+.cal-segmented-tab {
+  padding: 4px 14px;
+  border-radius: 6px;
+  font-size: 0.76rem;
+  font-weight: 500;
+  color: var(--muted);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.cal-segmented-tab:hover {
+  color: var(--text);
+}
+
+.cal-segmented-tab.active {
+  background: #2e2a25;
+  color: var(--text);
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+}
+
+/* Right Nav Group */
+.cal-apple-nav-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.cal-apple-search-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: #1c1916;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 4px 10px;
+  color: var(--muted);
+}
+
+.cal-apple-search-wrap input {
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--text);
+  font-size: 0.78rem;
+  font-family: inherit;
+  width: 110px;
+}
+
+.cal-apple-search-wrap input::placeholder {
+  color: var(--muted);
+}
+
+.cal-today-action-btn {
+  background: transparent;
+  border: none;
+  color: var(--today-red);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 4px;
+  transition: opacity 0.12s ease;
+}
+
+.cal-today-action-btn:hover {
+  opacity: 0.8;
+}
+
+/* ── 2. Month & Date Title Row ── */
+.cal-apple-title-bar {
+  padding: 18px 24px 12px;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  background: var(--bg);
+  flex-shrink: 0;
+}
+
+.cal-apple-title-group {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+}
+
+.cal-apple-title {
+  font-size: 1.75rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  margin: 0;
+}
+
+.cal-apple-nav-arrows {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.cal-apple-arrow-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+
+.cal-apple-arrow-btn:hover {
+  color: var(--text);
+  border-color: var(--muted);
+}
+
+.cal-apple-quick-add {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  color: var(--accent);
+  padding: 6px 14px;
+  border-radius: 6px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+.cal-apple-quick-add:hover {
+  background: var(--panel-hover);
+  border-color: var(--accent);
+}
+
+/* ── 3. Weekday Columns Header (Sun, Mon, Tue, Wed, Thu, Fri, Sat) ── */
+.cal-weekday-header-row {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+  flex-shrink: 0;
+}
+
+.cal-weekday-header-cell {
+  padding: 8px 12px;
+  text-align: right;
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: var(--muted);
+  border-right: 1px solid var(--line);
+}
+
+.cal-weekday-header-cell:last-child {
+  border-right: none;
+}
+
+/* ── 4. Main Scrollable Month Grid ── */
+.cal-month-grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  grid-auto-rows: minmax(105px, 1fr);
+  background: var(--bg);
+  overflow-y: auto;
+  border-bottom: 1px solid var(--line);
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+
+.cal-month-grid::-webkit-scrollbar {
+  width: 6px;
+}
+.cal-month-grid::-webkit-scrollbar-thumb {
+  background: var(--line);
+  border-radius: 3px;
+}
+
+/* Single Day Cell */
+.cal-day-cell {
+  background: var(--bg);
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  cursor: pointer;
+  transition: background 0.12s ease;
+  min-height: 105px;
+}
+
+.cal-day-cell:nth-child(7n) {
+  border-right: none;
+}
+
+.cal-day-cell:hover {
+  background: var(--panel);
+}
+
+.cal-day-cell.other-month {
+  background: rgba(12, 11, 10, 0.4);
+}
+.cal-day-cell.other-month .cal-day-cell-num {
+  color: rgba(141, 133, 118, 0.35);
+}
+
+/* Day Number in Top Right */
+.cal-day-cell-header {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 4px;
+}
+
+.cal-day-cell-num {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--muted);
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cal-day-cell-num.today {
+  background: var(--today-red);
+  color: #fff;
+  font-weight: 700;
+}
+
+/* Events container within cell */
+.cal-cell-events-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  overflow: hidden;
+}
+
+/* Event Pill inside Month Cell (e.g. Election Day, Thanksgiving) */
+.cal-event-pill {
+  border-radius: 3px;
+  padding: 2px 5px;
+  font-size: 0.68rem;
+  font-weight: 500;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  background: var(--event-blue);
+  color: var(--event-blue-text);
+  border-left: 2px solid #5a9ce2;
+  transition: filter 0.12s ease;
+}
+
+.cal-event-pill:hover {
+  filter: brightness(1.2);
+}
+
+.cal-event-pill.type-study {
+  background: rgba(220, 190, 130, 0.15);
+  color: var(--accent);
+  border-left-color: var(--accent);
+}
+
+.cal-event-pill.type-class {
+  background: rgba(104, 196, 138, 0.15);
+  color: #72cf93;
+  border-left-color: #72cf93;
+}
+
+.cal-event-pill.type-break {
+  background: rgba(235, 85, 69, 0.15);
+  color: #f2867b;
+  border-left-color: #eb5545;
+}
+
+/* ── 5. Week & Day Views (When toggled from Segmented Control) ── */
+.cal-week-view-wrapper {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  background: var(--bg);
+}
+
+.cal-week-hour-row {
+  display: grid;
+  grid-template-columns: 60px repeat(7, 1fr);
+  min-height: 52px;
+  border-bottom: 1px solid var(--line);
+}
+
+.cal-week-hour-label {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 4px;
+  font-size: 0.68rem;
+  color: var(--muted);
+  border-right: 1px solid var(--line);
+}
+
+.cal-week-slot-cell {
+  border-right: 1px solid var(--line);
+  padding: 2px 4px;
+  cursor: pointer;
+  position: relative;
+}
+.cal-week-slot-cell:last-child {
+  border-right: none;
+}
+.cal-week-slot-cell:hover {
+  background: var(--panel);
+}
+
+/* ── 6. Clean Apple Modal (Create / Edit) ── */
+.cal-apple-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 16px;
+}
+
+.cal-apple-modal {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  width: 100%;
+  max-width: 440px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.8);
+  font-family: var(--font);
+}
+
+.cal-apple-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 10px;
+}
+
+.cal-apple-modal-header h3 {
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--text);
+  margin: 0;
+}
+
+.cal-apple-form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.cal-apple-form-field input,
+.cal-apple-form-field select,
+.cal-apple-form-field textarea {
+  background: #1c1916;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 8px 10px;
+  color: var(--text);
+  font-size: 0.8rem;
+  font-family: inherit;
+  outline: none;
+  transition: border-color 0.12s ease;
+}
+
+.cal-apple-form-field input:focus,
+.cal-apple-form-field select:focus,
+.cal-apple-form-field textarea:focus {
+  border-color: var(--accent);
+}
+
+.cal-apple-form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.cal-apple-modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.cal-apple-btn-del {
+  margin-right: auto;
+  background: transparent;
+  border: none;
+  color: var(--today-red);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 6px 10px;
+}
+
+.cal-apple-btn-cancel {
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  border-radius: 6px;
+  padding: 6px 14px;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+.cal-apple-btn-cancel:hover {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.cal-apple-btn-save {
+  background: var(--accent);
+  color: #141210;
+  border: none;
+  border-radius: 6px;
+  padding: 6px 16px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.12s ease;
+}
+.cal-apple-btn-save:hover {
+  opacity: 0.9;
+}

@@ -61,6 +61,31 @@ const researchStore = getStore('research.json', [])
 const eventsStore = getStore('calendar_events.json', [])
 const tasksStore = getStore('tasks.json', [])
 
+
+export function deriveTitleAndSnippet(body = '') {
+  const lines = String(body || '').split(/\r?\n/);
+  let title = 'Untitled';
+  let titleIdx = -1;
+
+  for (let i = 0; i < lines.length; i++) {
+    const raw = lines[i].trim();
+    if (raw.length > 0) {
+      const stripped = raw.replace(/^#+\s*/, '').trim();
+      title = stripped || 'Untitled';
+      titleIdx = i;
+      break;
+    }
+  }
+
+  let snippet = '';
+  if (titleIdx !== -1 && titleIdx < lines.length - 1) {
+    const remaining = lines.slice(titleIdx + 1).map(l => l.trim()).filter(Boolean).join(' ');
+    snippet = remaining.slice(0, 160);
+  }
+
+  return { title, snippet };
+}
+
 export const db = {
   // Users
   findUserByEmail(email) {
@@ -189,7 +214,7 @@ export const db = {
     const events = eventsStore.read()
     const now = new Date().toISOString()
     const event = {
-      id: `evt_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+      id: data.id || `evt_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
       userId,
       title: String(data.title).trim(),
       type: data.type || 'class',
@@ -198,6 +223,7 @@ export const db = {
       courseId: data.courseId || null,
       recurrenceRule: data.recurrenceRule || null,
       source: data.source || 'manual',
+      googleEventId: data.googleEventId || null,
       createdAt: now,
       updatedAt: now,
     }
@@ -374,16 +400,54 @@ export const db = {
   saveCalendarConnection(userId, { accessToken, refreshToken, expiry }) {
     if (!userId) return
     const store = calendarStore.read()
+    const existing = store[userId] || {}
     store[userId] = {
       connected: true,
       accessToken,
-      refreshToken,
+      refreshToken: refreshToken || existing.refreshToken || null,
       expiry,
-      connectedAt: new Date().toISOString(),
+      connectedAt: existing.connectedAt || new Date().toISOString(),
       lastSync: new Date().toISOString()
     }
     calendarStore.write(store)
     return { connected: true }
+  },
+
+  async getValidCalendarAccessToken(userId) {
+    if (!userId) return null
+    const store = calendarStore.read()
+    const conn = store[userId]
+    if (!conn || !conn.connected) return null
+    if (conn.expiry && conn.expiry > Date.now() + 60000 && conn.accessToken) {
+      return conn.accessToken
+    }
+    if (!conn.refreshToken) return conn.accessToken || null
+    try {
+      const { getGoogleOAuthConfig } = await import('./googleOAuth.js')
+      const { clientId, clientSecret, tokenUri } = getGoogleOAuthConfig()
+      const res = await fetch(tokenUri, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({
+          client_id: clientId,
+          client_secret: clientSecret,
+          refresh_token: conn.refreshToken,
+          grant_type: 'refresh_token',
+        })
+      })
+      const data = await res.json()
+      if (data.access_token) {
+        conn.accessToken = data.access_token
+        conn.expiry = Date.now() + (Number(data.expires_in) || 3600) * 1000
+        conn.lastSync = new Date().toISOString()
+        store[userId] = conn
+        calendarStore.write(store)
+        return conn.accessToken
+      }
+    } catch (err) {
+      console.error('Failed refreshing Google Calendar token:', err)
+    }
+    return conn.accessToken || null
   },
 
   disconnectCalendar(userId) {
@@ -430,43 +494,242 @@ export const db = {
   },
 
   // Notes and research records for backend-authenticated users
-  listNotes(userId) {
-    return notesStore.read().filter(note => note.userId === userId)
-      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+  deriveTitleAndSnippet(body) {
+    return deriveTitleAndSnippet(body)
+  },
+
+  validateCourseAndSession(userId, courseId, sessionId) {
+    if (sessionId) {
+      const sessions = sessionsStore.read()
+      const session = sessions.find(s => s.id === sessionId)
+      if (session && session.userId !== userId) {
+        return false
+      }
+    }
+    if (courseId) {
+      const events = eventsStore.read()
+      const otherUserEvent = events.find(e => (e.id === courseId || e.courseId === courseId) && e.userId !== userId)
+      if (otherUserEvent) {
+        const userHasCourse = events.some(e => (e.id === courseId || e.courseId === courseId) && e.userId === userId)
+        if (!userHasCourse) return false
+      }
+    }
+    return true
+  },
+
+  listNotes(userId, { courseId, q, trash } = {}) {
+    const isTrash = trash === true || trash === 'true' || trash === '1'
+    let notes = notesStore.read()
+
+    // 30 days purge for soft-deleted trash
+    if (isTrash) {
+      const thirtyDaysAgo = Date.now() - 30 * 24 * 60 * 60 * 1000
+      const beforeCount = notes.length
+      notes = notes.filter(note => {
+        if (note.userId === userId && (note.deletedAt || note.deleted_at)) {
+          const dt = new Date(note.deletedAt || note.deleted_at).getTime()
+          if (!isNaN(dt) && dt < thirtyDaysAgo) {
+            return false // purge
+          }
+        }
+        return true
+      })
+      if (notes.length !== beforeCount) {
+        notesStore.write(notes)
+      }
+    }
+
+    return notes
+      .filter(note => {
+        if (note.userId !== userId) return false
+        const isDeleted = Boolean(note.deletedAt || note.deleted_at)
+        if (isTrash ? !isDeleted : isDeleted) return false
+
+        const cId = courseId || null
+        if (cId && (note.courseId !== cId && note.course_id !== cId)) return false
+
+        if (q && typeof q === 'string' && q.trim()) {
+          const query = q.toLowerCase().trim()
+          const text = (note.body || '').toLowerCase()
+          if (!text.includes(query)) return false
+        }
+        return true
+      })
+      .map(note => {
+        const { title, snippet } = deriveTitleAndSnippet(note.body)
+        return {
+          id: note.id,
+          userId: note.userId,
+          user_id: note.userId,
+          courseId: note.courseId || note.course_id || null,
+          course_id: note.courseId || note.course_id || null,
+          sessionId: note.sessionId || note.session_id || null,
+          session_id: note.sessionId || note.session_id || null,
+          body: note.body || '',
+          pinned: Boolean(note.pinned),
+          createdAt: note.createdAt || note.created_at,
+          created_at: note.createdAt || note.created_at,
+          updatedAt: note.updatedAt || note.updated_at,
+          updated_at: note.updatedAt || note.updated_at,
+          deletedAt: note.deletedAt || note.deleted_at || null,
+          deleted_at: note.deletedAt || note.deleted_at || null,
+          title,
+          snippet,
+        }
+      })
+      .sort((a, b) => {
+        const aPinned = a.pinned ? 1 : 0
+        const bPinned = b.pinned ? 1 : 0
+        if (aPinned !== bPinned) return bPinned - aPinned
+        return (b.updatedAt || '').localeCompare(a.updatedAt || '')
+      })
+  },
+
+  getNote(userId, id) {
+    const notes = notesStore.read()
+    const note = notes.find(item => item.userId === userId && item.id === id)
+    if (!note) return null
+    const { title, snippet } = deriveTitleAndSnippet(note.body)
+    return {
+      id: note.id,
+      userId: note.userId,
+      user_id: note.userId,
+      courseId: note.courseId || note.course_id || null,
+      course_id: note.courseId || note.course_id || null,
+      sessionId: note.sessionId || note.session_id || null,
+      session_id: note.sessionId || note.session_id || null,
+      body: note.body || '',
+      pinned: Boolean(note.pinned),
+      createdAt: note.createdAt || note.created_at,
+      created_at: note.createdAt || note.created_at,
+      updatedAt: note.updatedAt || note.updated_at,
+      updated_at: note.updatedAt || note.updated_at,
+      deletedAt: note.deletedAt || note.deleted_at || null,
+      deleted_at: note.deletedAt || note.deleted_at || null,
+      title,
+      snippet,
+    }
   },
 
   createNote(userId, data = {}) {
     const notes = notesStore.read()
     const now = new Date().toISOString()
+    const courseId = data.course_id !== undefined ? data.course_id : (data.courseId || null)
+    const sessionId = data.session_id !== undefined ? data.session_id : (data.sessionId || null)
+
     const note = {
       id: `note_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
       userId,
-      title: String(data.title || 'Untitled').slice(0, 100),
+      courseId: courseId || null,
+      sessionId: sessionId || null,
       body: String(data.body || ''),
-      excerpt: String(data.excerpt || '').slice(0, 120),
-      tags: Array.isArray(data.tags) ? data.tags.map(String).slice(0, 30) : [],
+      pinned: Boolean(data.pinned),
       createdAt: now,
       updatedAt: now,
+      deletedAt: null,
     }
     notes.push(note)
     notesStore.write(notes)
-    return note
+    const { title, snippet } = deriveTitleAndSnippet(note.body)
+    return {
+      id: note.id,
+      userId: note.userId,
+      user_id: note.userId,
+      courseId: note.courseId,
+      course_id: note.courseId,
+      sessionId: note.sessionId,
+      session_id: note.sessionId,
+      body: note.body,
+      pinned: note.pinned,
+      createdAt: note.createdAt,
+      created_at: note.createdAt,
+      updatedAt: note.updatedAt,
+      updated_at: note.updatedAt,
+      deletedAt: null,
+      deleted_at: null,
+      title,
+      snippet,
+    }
   },
 
   updateNote(userId, id, patch = {}) {
     const notes = notesStore.read()
     const note = notes.find(item => item.userId === userId && item.id === id)
     if (!note) return null
-    if (patch.title !== undefined) note.title = String(patch.title).slice(0, 100)
+
     if (patch.body !== undefined) note.body = String(patch.body)
-    if (patch.excerpt !== undefined) note.excerpt = String(patch.excerpt).slice(0, 120)
-    if (patch.tags !== undefined && Array.isArray(patch.tags)) note.tags = patch.tags.map(String).slice(0, 30)
+    if (patch.pinned !== undefined) note.pinned = Boolean(patch.pinned)
+    if (patch.course_id !== undefined) note.courseId = patch.course_id || null
+    if (patch.courseId !== undefined) note.courseId = patch.courseId || null
+    if (patch.session_id !== undefined) note.sessionId = patch.session_id || null
+    if (patch.sessionId !== undefined) note.sessionId = patch.sessionId || null
+
     note.updatedAt = new Date().toISOString()
+    notesStore.write(notes)
+
+    const { title, snippet } = deriveTitleAndSnippet(note.body)
+    return {
+      id: note.id,
+      userId: note.userId,
+      user_id: note.userId,
+      courseId: note.courseId || null,
+      course_id: note.courseId || null,
+      sessionId: note.sessionId || null,
+      session_id: note.sessionId || null,
+      body: note.body || '',
+      pinned: Boolean(note.pinned),
+      createdAt: note.createdAt || note.created_at,
+      created_at: note.createdAt || note.created_at,
+      updatedAt: note.updatedAt,
+      updated_at: note.updatedAt,
+      deletedAt: note.deletedAt || null,
+      deleted_at: note.deletedAt || null,
+      title,
+      snippet,
+    }
+  },
+
+  softDeleteNote(userId, id) {
+    const notes = notesStore.read()
+    const note = notes.find(item => item.userId === userId && item.id === id)
+    if (!note) return null
+    const now = new Date().toISOString()
+    note.deletedAt = now
+    note.updatedAt = now
     notesStore.write(notes)
     return note
   },
 
-  deleteNote(userId, id) {
+  restoreNote(userId, id) {
+    const notes = notesStore.read()
+    const note = notes.find(item => item.userId === userId && item.id === id)
+    if (!note) return null
+    note.deletedAt = null
+    note.updatedAt = new Date().toISOString()
+    notesStore.write(notes)
+    const { title, snippet } = deriveTitleAndSnippet(note.body)
+    return {
+      id: note.id,
+      userId: note.userId,
+      user_id: note.userId,
+      courseId: note.courseId || null,
+      course_id: note.courseId || null,
+      sessionId: note.sessionId || null,
+      session_id: note.sessionId || null,
+      body: note.body || '',
+      pinned: Boolean(note.pinned),
+      createdAt: note.createdAt || note.created_at,
+      created_at: note.createdAt || note.created_at,
+      updatedAt: note.updatedAt,
+      updated_at: note.updatedAt,
+      deletedAt: null,
+      deleted_at: null,
+      title,
+      snippet,
+    }
+  },
+
+  permanentDeleteNote(userId, id) {
     const notes = notesStore.read()
     const filtered = notes.filter(note => !(note.userId === userId && note.id === id))
     notesStore.write(filtered)

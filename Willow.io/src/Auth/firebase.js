@@ -1,5 +1,5 @@
 // Firebase configuration
-import { initializeApp } from 'firebase/app'
+import { initializeApp, getApps, getApp } from 'firebase/app'
 import { getAuth } from 'firebase/auth'
 import { getFirestore } from 'firebase/firestore'
 
@@ -9,15 +9,16 @@ function clean(val, fallback = '') {
 }
 
 const firebaseConfig = {
-  apiKey:            clean(import.meta.env.VITE_FIREBASE_API_KEY, 'AIzaSyCgDDwcx2KrqOG9gsuR4rebLjaxCd4vgd4'),
-  authDomain:        clean(import.meta.env.VITE_FIREBASE_AUTH_DOMAIN, 'gen-lang-client-0861129277.firebaseapp.com'),
-  projectId:         clean(import.meta.env.VITE_FIREBASE_PROJECT_ID, 'gen-lang-client-0861129277'),
-  storageBucket:     clean(import.meta.env.VITE_FIREBASE_STORAGE_BUCKET, 'gen-lang-client-0861129277.firebasestorage.app'),
-  messagingSenderId: clean(import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID, '597603414029'),
-  appId:             clean(import.meta.env.VITE_FIREBASE_APP_ID, '1:597603414029:web:8a009f3e3ad3bc3043a544'),
-  measurementId:     clean(import.meta.env.VITE_FIREBASE_MEASUREMENT_ID, 'G-9NYKR6NYSN'),
+  apiKey:            clean(import.meta.env.VITE_FIREBASE_API_KEY, 'AIzaSyCMg3qu79EbhEysM8nfWEaKeskF_UiQ1BY'),
+  authDomain:        clean(import.meta.env.VITE_FIREBASE_AUTH_DOMAIN, 'willow-26b42.firebaseapp.com'),
+  projectId:         clean(import.meta.env.VITE_FIREBASE_PROJECT_ID, 'willow-26b42'),
+  storageBucket:     clean(import.meta.env.VITE_FIREBASE_STORAGE_BUCKET, 'willow-26b42.firebasestorage.app'),
+  messagingSenderId: clean(import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID, '1049145067665'),
+  appId:             clean(import.meta.env.VITE_FIREBASE_APP_ID, '1:1049145067665:web:98337e71e610a8be669730'),
+  measurementId:     clean(import.meta.env.VITE_FIREBASE_MEASUREMENT_ID, 'G-95R2HE10K3'),
 }
 
-const app = initializeApp(firebaseConfig)
+const app = !getApps().length ? initializeApp(firebaseConfig) : getApp()
 export const auth = getAuth(app)
 export const db = getFirestore(app)
+export default app
