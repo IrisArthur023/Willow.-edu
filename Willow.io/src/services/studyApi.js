@@ -1,5 +1,3 @@
-import { auth } from '../Auth/firebase'
-
 const API_BASE = import.meta.env.VITE_STUDY_API_URL || 'http://localhost:5000/api/study'
 const ED_RESEARCH_API = import.meta.env.VITE_ED_RESEARCH_API_URL || '/ed-api'
 const apiFetch = (url, options = {}) => globalThis.fetch(url, { ...options, credentials: 'include' })
@@ -8,9 +6,8 @@ const fetch = apiFetch
 
 function getHeaders(userId) {
   const headers = { 'Content-Type': 'application/json' }
-  const uid = userId || auth?.currentUser?.uid
-  if (uid) {
-    headers['X-User-Id'] = uid
+  if (userId) {
+    headers['X-User-Id'] = userId
   }
   return headers
 }

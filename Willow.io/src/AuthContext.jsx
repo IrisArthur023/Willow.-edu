@@ -1,6 +1,4 @@
 import { useState, useEffect, useRef, createContext, useContext, useCallback } from 'react'
-import { auth } from './Auth/firebase'
-import { onAuthStateChanged, signOut } from 'firebase/auth'
 
 const ACTIVE_USER_KEY = 'willow_active_user'
 const avatarKey = (id) => `willow_user_${id}_avatar`
@@ -48,7 +46,7 @@ function buildUser(u, extra = {}) {
 const AuthContext = createContext({ user: undefined })
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(undefined) // undefined = loading
+  const [user, setUser] = useState(undefined) // undefined = still loading
   const userRef = useRef(null)
 
   const applyUser = useCallback((next) => {
@@ -72,55 +70,11 @@ export function AuthProvider({ children }) {
     }
   }, [])
 
+  // On mount: restore session from localStorage (no Firebase dependency)
   useEffect(() => {
-    let settled = false
-    const timeout = setTimeout(() => {
-      if (!settled) {
-        const cached = readCachedUser()
-        applyUser(cached || null)
-      }
-    }, 2000)
-
-    try {
-      const unsub = onAuthStateChanged(
-        auth,
-        (u) => {
-          settled = true
-          clearTimeout(timeout)
-          if (u) {
-            const userObj = buildUser(u)
-            applyUser(userObj)
-            cacheUser(userObj)
-            return
-          }
-          // Firebase reports no session. Keep only an intentional local-only
-          // (guest) session, otherwise the cached copy would undo a sign-out.
-          const cached = readCachedUser()
-          if (cached?.localOnly) {
-            applyUser(cached)
-          } else {
-            clearCachedUser()
-            applyUser(null)
-          }
-        },
-        (err) => {
-          settled = true
-          clearTimeout(timeout)
-          console.error('Firebase auth state error:', err)
-          applyUser(readCachedUser() || null)
-        }
-      )
-      return () => {
-        clearTimeout(timeout)
-        if (typeof unsub === 'function') unsub()
-      }
-    } catch (err) {
-      settled = true
-      clearTimeout(timeout)
-      console.error('Firebase auth initialization error:', err)
-      applyUser(null)
-    }
-  }, [applyUser, cacheUser, clearCachedUser])
+    const cached = readCachedUser()
+    applyUser(cached || null)
+  }, [applyUser])
 
   const login = useCallback((u) => {
     if (!u) {
@@ -133,15 +87,9 @@ export function AuthProvider({ children }) {
     cacheUser(userObj)
   }, [applyUser, cacheUser, clearCachedUser])
 
-  const logout = useCallback(async () => {
-    // Clear the cache first so the auth listener cannot restore the session.
+  const logout = useCallback(() => {
     clearCachedUser()
     applyUser(null)
-    try {
-      await signOut(auth)
-    } catch (err) {
-      console.error('Firebase signOut error:', err)
-    }
   }, [applyUser, clearCachedUser])
 
   const updateAvatar = useCallback((dataUrl) => {
