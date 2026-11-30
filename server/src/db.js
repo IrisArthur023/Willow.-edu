@@ -116,6 +116,22 @@ export const db = {
     return newUser
   },
 
+  createGuestUser() {
+    const users = usersStore.read()
+    const id = `guest_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`
+    const guest = {
+      id,
+      email: `${id}@guest.willow.local`,
+      name: 'Guest',
+      authProvider: 'guest',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString()
+    }
+    users.push(guest)
+    usersStore.write(users)
+    return guest
+  },
+
   findOrCreateGoogleUser({ googleSub, email, name }) {
     const normalizedEmail = (email || '').trim().toLowerCase()
     const users = usersStore.read()

@@ -6,7 +6,7 @@
   "main": "src/index.js",
   "scripts": {
     "start": "node src/index.js",
-    "dev": "node --watch src/index.js",
+    "dev": "nodemon src/index.js",
     "test": "node --test",
     "transcribe": "node transcribe.js"
   },
@@ -20,6 +20,10 @@
     "jsonwebtoken": "^9.0.2"
   },
   "devDependencies": {
+    "nodemon": "^3.1.14",
     "prisma": "^6.4.1"
+  },
+  "nodemonConfig": {
+    "ignore": ["data/*", "data/**/*"]
   }
 }

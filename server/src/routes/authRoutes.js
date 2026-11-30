@@ -24,11 +24,12 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 /**
  * POST /api/auth/register
- * Body: { email, password, name? }
+ * POST /api/auth/signup
+ * Body: { email, password, name? | username? }
  */
-router.post('/register', async (req, res) => {
+async function handleRegister(req, res) {
   try {
-    const { email, password, name } = req.body || {}
+    const { email, password, name, username } = req.body || {}
 
     if (!email || !EMAIL_REGEX.test(email.trim())) {
       return res.status(400).json({
@@ -56,7 +57,7 @@ router.post('/register', async (req, res) => {
     const newUser = db.createUser({
       email,
       passwordHash,
-      name
+      name: name ?? username
     })
 
     const token = generateToken({
@@ -82,6 +83,82 @@ router.post('/register', async (req, res) => {
     return res.status(500).json({
       error: 'ServerError',
       message: 'Failed to complete registration.'
+    })
+  }
+}
+
+router.post('/register', handleRegister)
+router.post('/signup', handleRegister)
+
+/**
+ * POST /api/auth/guest
+ */
+router.post('/guest', (req, res) => {
+  try {
+    const user = db.createGuestUser()
+    const token = generateToken({ id: user.id, email: user.email, name: user.name })
+    setSessionCookie(res, token)
+
+    return res.status(201).json({
+      success: true,
+      message: 'Guest session created.',
+      token,
+      user: {
+        id: user.id,
+        email: user.email,
+        name: user.name,
+        createdAt: user.createdAt
+      }
+    })
+  } catch (err) {
+    console.error('Guest session error:', err)
+    return res.status(500).json({
+      error: 'ServerError',
+      message: 'Failed to start a guest session.'
+    })
+  }
+})
+
+/**
+ * POST /api/auth/google
+ * Body: { credential } — Google Identity Services ID token
+ */
+router.post('/google', async (req, res) => {
+  try {
+    const { credential } = req.body || {}
+    if (!credential) {
+      return res.status(400).json({
+        error: 'ValidationError',
+        message: 'A Google credential is required.'
+      })
+    }
+
+    const claims = await verifyGoogleIdToken(String(credential))
+    const user = db.findOrCreateGoogleUser({
+      googleSub: claims.sub,
+      email: claims.email,
+      name: claims.name
+    })
+
+    const token = generateToken({ id: user.id, email: user.email, name: user.name })
+    setSessionCookie(res, token)
+
+    return res.json({
+      success: true,
+      message: 'Signed in with Google.',
+      token,
+      user: {
+        id: user.id,
+        email: user.email,
+        name: user.name,
+        createdAt: user.createdAt
+      }
+    })
+  } catch (err) {
+    console.error('Google sign-in error:', err.message)
+    return res.status(401).json({
+      error: 'InvalidGoogleCredential',
+      message: err.message || 'Google sign-in could not be completed.'
     })
   }
 })

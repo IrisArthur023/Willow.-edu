@@ -31,7 +31,7 @@ app.use(cors({
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'X-User-Id', 'X-Firebase-Uid']
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-User-Id', 'X-Firebase-Uid', 'X-Install-Id', 'Idempotency-Key']
 }))
 app.use(express.json())
 
