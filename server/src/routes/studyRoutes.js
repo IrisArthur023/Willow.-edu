@@ -338,7 +338,7 @@ router.get('/summary/week', (req, res) => {
   }
 })
 
-// ── 2. GOOGLE CALENDAR (calendar.freebusy only) ──
+// ── 2. GOOGLE CALENDAR (calendar.events.readonly) ──
 router.get('/calendar', (req, res) => {
   try {
     const conn = db.getCalendarConnection(req.user.id)
@@ -379,7 +379,7 @@ router.post('/calendar/connect', (req, res) => {
     const authorizationUrl = buildGoogleAuthorizationUrl({
       clientId,
       redirectUri,
-      scope: 'openid email profile https://www.googleapis.com/auth/calendar.events.readonly https://www.googleapis.com/auth/calendar.freebusy',
+      scope: 'openid email profile https://www.googleapis.com/auth/calendar.events.readonly',
       state,
       prompt: 'consent',
     })

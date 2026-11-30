@@ -1,0 +1,25 @@
+.pods-page { gap:16px; }
+.pods-tools-grid { width:100%; display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.pods-tools-grid h2,.pod-deadline-form h2 { margin:6px 0 11px; color:var(--text-h); font:400 1.25rem "Playfair Display",Georgia,serif; }
+.pods-form { display:grid; gap:9px; }
+.pods-form label,.pod-deadline-form label { display:grid; gap:5px; color:var(--muted); font-size:.7rem; }
+.pods-form input,.pods-form textarea,.pod-deadline-form input { min-height:40px; padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--text); font:inherit; font-size:.76rem; }
+.pods-form textarea { resize:vertical; }
+.pods-list { width:100%; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.pod-card { display:flex; flex-direction:column; gap:10px; }
+.pod-card-top { display:flex; justify-content:space-between; align-items:flex-start; }
+.pod-card-top h2 { margin-top:4px; color:var(--text-h); font:400 1.3rem "Playfair Display",Georgia,serif; }
+.pod-members { display:flex; align-items:center; gap:5px; color:var(--muted); font-size:.7rem; }
+.pod-description { color:var(--muted); font-size:.76rem; line-height:1.5; }
+.pod-code { color:var(--muted); font-size:.68rem; }.pod-code strong { margin-left:5px; color:var(--accent); letter-spacing:.12em; }
+.pod-deadlines { display:grid; gap:7px; padding:10px 0; border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
+.pod-deadlines p:not(.feature-eyebrow) { display:flex; justify-content:space-between; gap:9px; color:var(--text); font-size:.72rem; }
+.pod-deadlines span,.pod-deadlines p span { color:var(--muted); font-size:.68rem; }
+.pod-add-deadline { display:flex; align-items:center; gap:7px; min-height:44px; width:fit-content; color:var(--accent); font-size:.71rem; }
+.pod-deadline-form { width:min(100%,500px); display:grid; gap:10px; align-self:center; }
+.pod-deadline-form > div { display:flex; gap:8px; }
+.pod-session-banner { position:fixed; z-index:400; left:24px; bottom:22px; display:flex; align-items:center; gap:9px; padding:12px 14px; border:1px solid var(--line); background:var(--panel); color:var(--text); box-shadow:var(--shadow); font-size:.74rem; }
+.pod-session-banner svg { color:var(--accent); }
+.pod-session-banner button { min-height:40px; padding:6px 9px; background:var(--accent); color:var(--on-accent); font-size:.69rem; }
+.pods-message { color:var(--accent); font-size:.73rem; }
+@media(max-width:650px) { .pods-page { padding:8px 0 25px; }.pods-tools-grid,.pods-list { grid-template-columns:1fr; }.pod-session-banner { left:8px; right:8px; bottom:72px; justify-content:space-between; flex-wrap:wrap; } }

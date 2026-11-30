@@ -1,2 +1,2 @@
-export { default } from './UnifiedPlannerView'
+export { default } from './ScheduleView'
 

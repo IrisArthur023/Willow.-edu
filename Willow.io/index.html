@@ -4,12 +4,12 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Willow — do it tired.</title>
-    <meta name="description" content="Willow is your full-stack study companion. Deep-focus timer, searchable notes library, AI research, and study pods — all synced to one account." />
-    <meta name="theme-color" content="#0e0f14" />
+    <title>GROVE — Study, plan, grow.</title>
+    <meta name="description" content="Grove is a study and career-readiness companion. Make a plan, find your focus, and keep growing at your own pace." />
+    <meta name="theme-color" content="#0D1F18" />
     <!-- Open Graph -->
-    <meta property="og:title" content="Willow — do it tired." />
-    <meta property="og:description" content="Focus timer, notes, AI research, and study pods. One account, two ways in." />
+    <meta property="og:title" content="GROVE — Study, plan, grow." />
+    <meta property="og:description" content="A study and career-readiness companion for students." />
     <meta property="og:type" content="website" />
     <!-- Fonts preconnect -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -17,13 +17,13 @@
     <script>
       // Apply the saved theme before first paint to avoid a flash of the wrong tone.
       try {
-        var saved = localStorage.getItem('willow_theme')
+        var saved = localStorage.getItem('grove_theme') || localStorage.getItem('willow_theme')
         if (saved !== 'light' && saved !== 'dark') {
           saved = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'
         }
         document.documentElement.dataset.theme = saved
         var meta = document.querySelector('meta[name="theme-color"]')
-        if (meta) meta.setAttribute('content', saved === 'light' ? '#f6f1e9' : '#0e0f14')
+        if (meta) meta.setAttribute('content', saved === 'light' ? '#F4F0E4' : '#0D1F18')
       } catch (e) {
         document.documentElement.dataset.theme = 'dark'
       }

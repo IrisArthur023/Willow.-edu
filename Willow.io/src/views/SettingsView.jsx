@@ -308,18 +308,18 @@ export default function SettingsView() {
           </div>
         </form>
 
-        {/* 4. Google Calendar (freebusy) */}
+        {/* 4. Google Calendar */}
         <section className="settings-section calendar-section">
-          <h2>Google Calendar (freebusy only)</h2>
+          <h2>Google Calendar Integration</h2>
           <p className="section-note">
-            Willow requests only Google's <code>calendar.freebusy</code> scope to detect free study windows without reading event titles or details.
+            Grove connects to Google Calendar with read-only access (<code>calendar.events.readonly</code>) to sync your class blocks and schedule securely.
           </p>
 
           <div className="calendar-status-box">
             <div className="cal-status-info">
               <Calendar size={18} />
               <div>
-                <strong>Status: {gcalConnected ? 'Connected (freebusy only)' : 'Disconnected'}</strong>
+                <strong>Status: {gcalConnected ? 'Connected' : 'Disconnected'}</strong>
                 <p>Tokens remain strictly on the server.</p>
               </div>
             </div>
@@ -338,7 +338,7 @@ export default function SettingsView() {
                 className="btn-secondary"
                 onClick={handleConnectCalendar}
               >
-                Connect Free/Busy
+                Connect Google Calendar
               </button>
             )}
           </div>

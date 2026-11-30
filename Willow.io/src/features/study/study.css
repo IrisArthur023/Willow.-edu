@@ -1,0 +1,22 @@
+.study-page { gap:16px; }
+.study-tools-grid { width:100%; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:13px; }
+.study-tools-grid .feature-card { display:flex; flex-direction:column; gap:12px; }
+.study-tools-grid h2 { color:var(--text-h); font:400 1.32rem "Playfair Display",Georgia,serif; margin-top:4px; }
+.study-queue-count { color:var(--muted); font-size:.7rem; }
+.study-flashcard { flex:1; min-height:155px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:15px; padding:20px; border:1px solid var(--line); background:var(--bg-3); color:var(--text-h); text-align:center; }
+.study-flashcard span { font:400 1.2rem/1.5 "Playfair Display",Georgia,serif; }
+.study-flashcard small { color:var(--muted); font:500 .65rem "Inter",sans-serif; letter-spacing:.08em; text-transform:uppercase; }
+.study-rating-row { display:grid; grid-template-columns:repeat(4,1fr); gap:5px; }
+.study-rating-row button { min-height:44px; padding:4px; border:1px solid var(--line); color:var(--text); font-size:.66rem; }
+.study-rating-row button:hover,.study-reveal-button:hover { background:var(--bg-3); }
+.study-form { display:grid; gap:10px; }
+.study-form label { display:grid; gap:5px; color:var(--muted); font-size:.69rem; }
+.study-form input,.study-form textarea { width:100%; min-height:40px; padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--text); font:inherit; font-size:.77rem; }
+.study-form textarea { resize:vertical; }
+.study-quiz-question { padding:11px; background:var(--bg-3); color:var(--text-h); font:400 1rem/1.5 "Playfair Display",Georgia,serif; }
+.study-reveal-button { width:fit-content; min-height:44px; padding:7px 9px; border:1px solid var(--line); color:var(--accent); font-size:.7rem; }
+.study-message { color:var(--accent); font-size:.73rem; }
+.study-focus-link { min-height:48px; display:flex; align-items:center; gap:9px; padding:9px 12px; border:1px solid var(--line); color:var(--text); font-size:.74rem; }
+.study-focus-link svg:first-child { color:var(--accent); }
+.study-focus-link span { color:var(--muted); }
+@media(max-width:700px) { .study-page { padding:8px 0 25px; }.study-tools-grid { grid-template-columns:1fr; }.study-focus-link { flex-wrap:wrap; } }

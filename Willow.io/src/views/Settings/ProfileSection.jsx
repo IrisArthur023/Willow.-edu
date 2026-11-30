@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react'
 import { useAuth } from '../../AuthContext'
 import { studyApi } from '../../services/studyApi'
 import Avatar from '../../components/Avatar'
-import { Save, Check, Camera, Trash2, LogOut } from 'lucide-react'
+import { Save, Check, Camera, Trash2, LogOut, Upload } from 'lucide-react'
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 const CURRENCIES = [
@@ -114,14 +114,21 @@ export default function ProfileSection() {
 
       <div className="settings-block account-block">
         <h3>Account</h3>
-        <div className="account-summary">
-          <Avatar user={user} size={64} />
-          <div className="account-details">
-            <span className="account-name">{userName}</span>
-            <span className="account-email">{user?.email || 'Local account'}</span>
-            <span className="account-badge">{accountType}</span>
-          </div>
-          <div className="account-avatar-actions">
+
+        {/* ── Circular profile photo upload ── */}
+        <div className="profile-photo-wrap">
+          <div className="profile-photo-ring">
+            {/* Avatar image or initials fallback */}
+            <div className="profile-photo-circle" onClick={() => fileInputRef.current?.click()} title="Change profile photo">
+              <Avatar user={user} size={120} className="profile-avatar-large" />
+              {/* Camera overlay — always visible on hover */}
+              <div className="profile-photo-overlay" aria-hidden="true">
+                <Camera size={22} />
+                <span>{user?.avatar ? 'Change' : 'Upload'}</span>
+              </div>
+            </div>
+
+            {/* Hidden file input */}
             <input
               ref={fileInputRef}
               type="file"
@@ -129,21 +136,39 @@ export default function ProfileSection() {
               hidden
               onChange={handleAvatarPick}
             />
+          </div>
+
+          {/* Identity below the circle */}
+          <div className="profile-photo-identity">
+            <span className="profile-username">{userName}</span>
+            <span className="profile-email">{user?.email || 'Local account'}</span>
+            <span className="profile-badge">{accountType}</span>
+          </div>
+
+          {/* Action buttons below identity */}
+          <div className="profile-photo-actions">
             <button
               type="button"
-              className="btn-ghost"
+              className="profile-photo-btn primary"
               onClick={() => fileInputRef.current?.click()}
             >
-              <Camera size={14} /> {user?.avatar ? 'Change photo' : 'Add photo'}
+              <Camera size={14} />
+              {user?.avatar ? 'Change photo' : 'Add photo'}
             </button>
             {user?.avatar && (
-              <button type="button" className="btn-ghost" onClick={() => updateAvatar(null)}>
-                <Trash2 size={14} /> Remove
+              <button
+                type="button"
+                className="profile-photo-btn ghost"
+                onClick={() => updateAvatar(null)}
+              >
+                <Trash2 size={14} />
+                Remove
               </button>
             )}
           </div>
+
+          {avatarError && <p className="auth-error profile-avatar-err" role="alert">{avatarError}</p>}
         </div>
-        {avatarError && <p className="auth-error" role="alert">{avatarError}</p>}
       </div>
 
       <form onSubmit={handleSave} className="settings-form">

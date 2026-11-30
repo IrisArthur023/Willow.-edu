@@ -1,0 +1,8 @@
+# Secrets & credentials
+client_secret*.json
+**/client_secret*.json
+**/Auth/
+.env
+.env.*
+!.env.example
+*.log

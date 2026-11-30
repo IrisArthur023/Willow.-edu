@@ -1,9 +1,11 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
-const THEME_KEY = 'willow_theme'
+const THEME_KEY = 'grove_theme'
 
 export function getTheme() {
-  return document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'
+  const stored = (() => { try { return localStorage.getItem(THEME_KEY) || localStorage.getItem('willow_theme') } catch { return null } })()
+  if (stored === 'light' || stored === 'dark') return stored
+  return window.matchMedia?.('(prefers-color-scheme: light)').matches ? 'light' : 'dark'
 }
 
 export function applyTheme(theme) {
@@ -15,21 +17,33 @@ export function applyTheme(theme) {
     // Theme still applies for this session if storage is unavailable.
   }
   const meta = document.querySelector('meta[name="theme-color"]')
-  if (meta) meta.setAttribute('content', next === 'light' ? '#f6f1e9' : '#0e0f14')
+  if (meta) meta.setAttribute('content', next === 'light' ? '#F4F0E4' : '#0D1F18')
 }
 
 export function useTheme() {
   const [theme, setThemeState] = useState(getTheme)
+  const userSelectedTheme = useRef((() => { try { return Boolean(localStorage.getItem(THEME_KEY) || localStorage.getItem('willow_theme')) } catch { return false } })())
 
   useEffect(() => {
     applyTheme(theme)
   }, [theme])
 
+  useEffect(() => {
+    const media = window.matchMedia?.('(prefers-color-scheme: light)')
+    if (!media) return undefined
+    if (userSelectedTheme.current) return undefined
+    const update = event => setThemeState(event.matches ? 'light' : 'dark')
+    media.addEventListener?.('change', update)
+    return () => media.removeEventListener?.('change', update)
+  }, [])
+
   const setTheme = useCallback((next) => {
+    userSelectedTheme.current = true
     setThemeState(next === 'light' ? 'light' : 'dark')
   }, [])
 
   const toggleTheme = useCallback(() => {
+    userSelectedTheme.current = true
     setThemeState((prev) => (prev === 'light' ? 'dark' : 'light'))
   }, [])
 

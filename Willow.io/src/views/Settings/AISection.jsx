@@ -7,14 +7,14 @@ export default function AISection() {
       <header className="section-panel-header">
         <h2>AI access</h2>
         <p className="section-panel-sub">
-          Willow uses shared AI capacity by default. You can optionally supply your own API key for higher limits.
+          Grove uses shared AI capacity by default. You can optionally supply your own API key for higher limits.
         </p>
       </header>
 
       <div className="settings-block">
         <h3>Your own API key <span className="badge-optional">optional</span></h3>
         <p className="section-note">
-          When set, Willow sends your study breakdowns through your own Gemini or OpenAI account.
+          When set, Grove sends your study breakdowns through your own Gemini or OpenAI account.
           Your key is stored encrypted, never logged, and is only ever sent to the model provider directly.
         </p>
         <div className="form-group">
@@ -36,7 +36,7 @@ export default function AISection() {
         </div>
         <p className="field-hint">
           <Cpu size={12} style={{ display: 'inline', marginRight: 4 }} />
-          Leave blank to use Willow's shared capacity — no key required to get started.
+          Leave blank to use Grove's shared capacity — no key required to get started.
         </p>
       </div>
     </section>

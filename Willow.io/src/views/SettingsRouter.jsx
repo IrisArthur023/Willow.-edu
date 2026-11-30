@@ -7,6 +7,7 @@ import VoiceSection                from './Settings/VoiceSection'
 import AISection                   from './Settings/AISection'
 import BillingSection              from './Settings/BillingSection'
 import PrivacySection              from './Settings/PrivacySection'
+import SeasonalPhotosSection from '../features/calendar/SeasonalPhotosSection'
 
 export default function SettingsRouter() {
   const [location] = useLocation()
@@ -25,6 +26,7 @@ export default function SettingsRouter() {
     if (location.startsWith('/settings/ai'))       return <AISection />
     if (location.startsWith('/settings/billing'))  return <BillingSection />
     if (location.startsWith('/settings/privacy'))  return <PrivacySection />
+    if (location.startsWith('/settings/photos')) return <SeasonalPhotosSection />
     // /settings or /settings/profile → Profile
     return <ProfileSection />
   }

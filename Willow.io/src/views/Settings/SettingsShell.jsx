@@ -7,6 +7,7 @@ import {
   Cpu,
   CreditCard,
   ShieldCheck,
+  Image,
 } from 'lucide-react'
 
 const SECTIONS = [
@@ -16,6 +17,7 @@ const SECTIONS = [
   { id: 'ai',             label: 'AI access',            path: '/settings/ai',             Icon: Cpu },
   { id: 'billing',        label: 'Plan & billing',       path: '/settings/billing',        Icon: CreditCard },
   { id: 'privacy',        label: 'Privacy & data',       path: '/settings/privacy',        Icon: ShieldCheck },
+  { id: 'photos',         label: 'Calendar photos',       path: '/settings/photos',         Icon: Image },
 ]
 
 export default function SettingsShell({ children }) {

@@ -1,15 +1,12 @@
+import { apiFetch, authHeaders } from './api'
+
 const API_BASE = import.meta.env.VITE_STUDY_API_URL || 'http://localhost:5000/api/study'
 const ED_RESEARCH_API = import.meta.env.VITE_ED_RESEARCH_API_URL || '/ed-api'
-const apiFetch = (url, options = {}) => globalThis.fetch(url, { ...options, credentials: 'include' })
 // Keep every service request on the authenticated session.
 const fetch = apiFetch
 
 function getHeaders(userId) {
-  const headers = { 'Content-Type': 'application/json' }
-  if (userId) {
-    headers['X-User-Id'] = userId
-  }
-  return headers
+  return { 'Content-Type': 'application/json', ...authHeaders(userId) }
 }
 
 // Fallback localStorage keys for resilience
@@ -723,7 +720,7 @@ export const studyApi = {
       if (spendPct >= 100) {
         budgetNotice = `You've reached your ${currency} ${budgetMajor} monthly study budget. Take a gentle breath—we can adjust and prioritize remaining study resources whenever you are ready.`
       } else {
-        budgetNotice = `You've utilized ${spendPct}% of your ${currency} ${budgetMajor} monthly study allowance (${currency} ${spentMajor} spent). Willow will keep tracking quietly with you.`
+        budgetNotice = `You've utilized ${spendPct}% of your ${currency} ${budgetMajor} monthly study allowance (${currency} ${spentMajor} spent). Grove will keep tracking quietly with you.`
       }
     }
 
@@ -745,6 +742,17 @@ export const studyApi = {
   },
 
   // ── 2. GOOGLE CALENDAR ──
+
+  // Strict version: always requires a successful backend response.
+  // Never falls back to localStorage. Used by the auth gate so it cannot be bypassed.
+  async getCalendarConnectionStrict(userId) {
+    const res = await fetch(`${API_BASE}/calendar`, { headers: getHeaders(userId) })
+    if (!res.ok) throw new Error(`Calendar check failed: ${res.status}`)
+    const data = await res.json()
+    return data.calendar ?? { connected: false }
+  },
+
+  // Legacy version kept for non-gate uses (e.g. dashboard status checks).
   async getCalendarConnection(userId) {
     try {
       const res = await fetch(`${API_BASE}/calendar`, { headers: getHeaders(userId) })
@@ -757,45 +765,52 @@ export const studyApi = {
     return raw ? JSON.parse(raw) : { connected: false }
   },
 
-  async connectCalendar(userId) {
+  async connectCalendar(userId, returnTo = null) {
     const uid = userId || auth?.currentUser?.uid
+    const body = { userId: uid }
+    if (returnTo) body.returnTo = returnTo
     const res = await fetch(`${API_BASE}/calendar/connect`, {
       method: 'POST',
       headers: getHeaders(uid),
-      body: JSON.stringify({ userId: uid }),
+      body: JSON.stringify(body),
     })
     const data = await res.json()
     if (!res.ok || !data.authorizationUrl) {
       throw new Error(data.message || 'Unable to start Google Calendar connection.')
     }
-    window.location.assign(data.authorizationUrl)
+    window.location.href = data.authorizationUrl
+    return data
   },
 
   async disconnectCalendar(userId) {
-    try {
-      await fetch(`${API_BASE}/calendar/disconnect`, {
-        method: 'POST',
-        headers: getHeaders(userId)
-      })
-    } catch (_) {}
+    const res = await fetch(`${API_BASE}/calendar/disconnect`, {
+      method: 'POST',
+      headers: getHeaders(userId)
+    })
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}))
+      throw new Error(data.message || 'Could not disconnect Google Calendar.')
+    }
     localStorage.removeItem(getLocalKey(userId, 'calendar'))
     return { connected: false }
   },
 
   async syncGoogleCalendar(userId) {
-    try {
-      const res = await fetch(`${API_BASE}/calendar/sync`, {
-        method: 'POST',
-        headers: getHeaders(userId)
-      })
-      if (res.ok) {
-        const data = await res.json()
-        if (data.events) {
-          writeLocalList(userId, 'events', data.events)
-          return data.events
-        }
-      }
-    } catch (_) {}
+    const res = await fetch(`${API_BASE}/calendar/sync`, {
+      method: 'POST',
+      headers: getHeaders(userId)
+    })
+    const data = await res.json().catch(() => ({}))
+    if (res.status === 401) {
+      const error = new Error(data.message || 'Google Calendar access expired. Reconnect to continue syncing.')
+      error.code = 'CALENDAR_TOKEN_EXPIRED'
+      throw error
+    }
+    if (!res.ok) throw new Error(data.message || 'Calendar sync failed. Try again.')
+    if (Array.isArray(data.events)) {
+      writeLocalList(userId, 'events', data.events)
+      return data.events
+    }
     return this.getEvents(userId)
   },
 
@@ -847,7 +862,7 @@ export const studyApi = {
         const url = URL.createObjectURL(blob)
         const a = document.createElement('a')
         a.href = url
-        a.download = `willow-study-data-${userId}.json`
+        a.download = `grove-study-data-${userId}.json`
         document.body.appendChild(a)
         a.click()
         document.body.removeChild(a)
@@ -872,7 +887,7 @@ export const studyApi = {
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
-    a.download = `willow-study-data-${userId}.json`
+    a.download = `grove-study-data-${userId}.json`
     document.body.appendChild(a)
     a.click()
     document.body.removeChild(a)
@@ -1200,3 +1215,4 @@ export const studyApi = {
     } catch (_) { return false }
   },
 }
+

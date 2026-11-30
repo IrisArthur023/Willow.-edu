@@ -144,11 +144,11 @@ export default function OnboardingView() {
             {step === 5 && 'Optional Google Calendar sync'}
           </h1>
           <p className="onboarding-sub">
-            {step === 1 && 'Tell Willow about your subjects and target milestones.'}
+            {step === 1 && 'Tell Grove about your subjects and target milestones.'}
             {step === 2 && 'Set your weekly hours goal and when you are most available.'}
-            {step === 3 && 'Willow tunes focus sessions to your rhythm without burnout.'}
+            {step === 3 && 'Grove can tune focus sessions to your rhythm without pressure.'}
             {step === 4 && 'Track essential study expenses quietly within your comfort zone.'}
-            {step === 5 && 'Willow reads free/busy slots only—never event titles or personal notes.'}
+            {step === 5 && 'Grove can read event details and availability to fit study time around your plans. Access is read-only.'}
           </p>
         </div>
 
@@ -291,7 +291,7 @@ export default function OnboardingView() {
                   <div className="option-icon"><CalendarCheck2 size={18} /></div>
                   <div className="option-info">
                     <strong className="option-title">A Gentle Mix</strong>
-                    <p className="option-desc">Willow adjusts session pacing based on time of day and how fresh you feel.</p>
+                    <p className="option-desc">Grove adjusts session pacing based on time of day and how fresh you feel.</p>
                   </div>
                 </div>
               </div>
@@ -357,17 +357,17 @@ export default function OnboardingView() {
                 </div>
                 <h2>Connect Google Calendar (Optional)</h2>
                 <p>
-                  Willow requests <strong>only Google's calendar.freebusy scope</strong>.
+                  Grove asks Google for your basic profile (name, email, and profile), read-only access to calendar events, and free/busy availability. This helps Grove show your plans and find open study times. Grove cannot create, edit, or delete calendar events. The backend handles Google authorization and keeps tokens off this device.
                 </p>
                 <ul className="gcal-features-list">
                   <li>
-                    <Check size={14} className="check-icon" /> Willow only sees when you are busy or free.
+                    <Check size={14} className="check-icon" /> Grove reads event times and details to coordinate study blocks.
                   </li>
                   <li>
-                    <Check size={14} className="check-icon" /> Willow <strong>never</strong> sees event titles, participants, or locations.
+                    <Check size={14} className="check-icon" /> Read-only access means Grove cannot edit, delete, or create events.
                   </li>
                   <li>
-                    <Check size={14} className="check-icon" /> Each morning, a backend job reads free time and suggests study blocks that fit your schedule.
+                    <Check size={14} className="check-icon" /> Grove uses your free/busy times to suggest open study blocks.
                   </li>
                   <li>
                     <Check size={14} className="check-icon" /> Calendar tokens stay securely on the server only, never in your browser.
@@ -379,7 +379,7 @@ export default function OnboardingView() {
 
                 {gcalStatus === 'connected' ? (
                   <div className="gcal-connected-pill">
-                    <Check size={15} /> Calendar Free/Busy Connected
+                    <Check size={15} /> Google Calendar Connected
                   </div>
                 ) : (
                   <>
@@ -393,7 +393,7 @@ export default function OnboardingView() {
                     disabled={saving}
                   >
                     <Calendar size={16} />
-                    {saving ? 'Connecting free/busy…' : 'Connect with Google (freebusy scope)'}
+                    {saving ? 'Connecting Google Calendar…' : 'Connect with Google Calendar'}
                   </button>
                   </>
                 )}

@@ -1,54 +1,21 @@
-import { readFileSync, existsSync, readdirSync } from 'node:fs'
-import path from 'node:path'
-import { fileURLToPath } from 'node:url'
-
-const defaultCredentialsFile = fileURLToPath(
-  new URL('../client_secret_998362439113-thvfej0kmtmdsg37t1oe9o2g1r1mv8ok.apps.googleusercontent.com.json', import.meta.url),
-)
-
-function resolveCredentialsFile() {
-  if (process.env.GOOGLE_OAUTH_CLIENT_FILE && existsSync(process.env.GOOGLE_OAUTH_CLIENT_FILE)) {
-    return process.env.GOOGLE_OAUTH_CLIENT_FILE
-  }
-  if (existsSync(defaultCredentialsFile)) {
-    return defaultCredentialsFile
-  }
-  const serverDir = fileURLToPath(new URL('..', import.meta.url))
-  try {
-    const files = readdirSync(serverDir)
-    const clientSecretFile = files.find(f => f.startsWith('client_secret') && f.endsWith('.json'))
-    if (clientSecretFile) return path.join(serverDir, clientSecretFile)
-  } catch {}
-  return null
-}
-
 export function getGoogleOAuthConfig() {
-  let clientId = process.env.GOOGLE_CLIENT_ID?.trim()?.replace(/^["']|["']$/g, '')
-  let clientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim()?.replace(/^["']|["']$/g, '')
-  let tokenUri = 'https://oauth2.googleapis.com/token'
-  let authUri = 'https://accounts.google.com/o/oauth2/v2/auth'
-  let projectId = undefined
+  const clientId = process.env.GOOGLE_CLIENT_ID?.trim()?.replace(/^["']|["']$/g, '')
+  const clientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim()?.replace(/^["']|["']$/g, '')
+  const tokenUri = 'https://oauth2.googleapis.com/token'
+  const authUri = 'https://accounts.google.com/o/oauth2/v2/auth'
+  const projectId = process.env.GOOGLE_PROJECT_ID?.trim()?.replace(/^["']|["']$/g, '') || undefined
 
   if (!clientId || !clientSecret) {
-    const file = resolveCredentialsFile()
-    if (file) {
-      try {
-        const credentials = JSON.parse(readFileSync(file, 'utf8'))
-        const web = credentials.web || credentials.installed
-        clientId ||= web?.client_id?.trim()
-        clientSecret ||= web?.client_secret?.trim()
-        tokenUri = web?.token_uri || tokenUri
-        authUri = web?.auth_uri || authUri
-        projectId = web?.project_id || projectId
-      } catch (err) {
-        throw new Error(`Failed to read Google OAuth client JSON file: ${err.message}`)
-      }
-    }
+    throw new Error('Google OAuth credentials are missing. Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in environment variables.')
   }
 
-  if (!clientId || !clientSecret) {
-    throw new Error('Google OAuth credentials are missing. Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in .env or provide a client_secret JSON file.')
+  const isProduction = process.env.NODE_ENV === 'production'
+  if (isProduction && (!process.env.GOOGLE_REDIRECT_URI || !process.env.GOOGLE_SIGNIN_REDIRECT_URI)) {
+    throw new Error('GOOGLE_REDIRECT_URI and GOOGLE_SIGNIN_REDIRECT_URI are required in production.')
   }
+
+  const redirectUri = process.env.GOOGLE_REDIRECT_URI || 'http://localhost:5000/api/study/calendar/callback'
+  const signInRedirectUri = process.env.GOOGLE_SIGNIN_REDIRECT_URI || 'http://localhost:5000/api/auth/google/callback'
 
   return {
     clientId,
@@ -56,8 +23,8 @@ export function getGoogleOAuthConfig() {
     tokenUri,
     authUri,
     projectId,
-    redirectUri: process.env.GOOGLE_REDIRECT_URI || 'http://localhost:5000/api/study/calendar/callback',
-    signInRedirectUri: process.env.GOOGLE_SIGNIN_REDIRECT_URI || 'http://localhost:5000/api/auth/google/callback',
+    redirectUri,
+    signInRedirectUri,
   }
 }
 

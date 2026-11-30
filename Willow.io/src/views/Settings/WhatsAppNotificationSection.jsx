@@ -69,7 +69,7 @@ export default function WhatsAppNotificationSection() {
     setTestResult(null)
     try {
       const studentName = user?.username || user?.displayName || 'Student'
-      const testMsg = `🌿 Willow App Alert:\nHi ${studentName}! Your WhatsApp notification service is connected successfully.\nYou will receive real-time alerts for overdue tasks, assignments, and schedule blocks.`
+      const testMsg = `🌿 Grove App Alert:\nHi ${studentName}! Your WhatsApp notification service is connected successfully.\nYou will receive real-time alerts for overdue tasks, assignments, and schedule blocks.`
       
       const res = await studyApi.sendWhatsAppNotification(userId, {
         phone: config.phone,
@@ -169,7 +169,7 @@ export default function WhatsAppNotificationSection() {
         {/* Triggers & Alert Types */}
         <div className="settings-block">
           <h3>Notification Types</h3>
-          <p className="section-note">Choose which notifications Willow sends to your WhatsApp:</p>
+          <p className="section-note">Choose which notifications Grove sends to your WhatsApp:</p>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 12 }}>
             <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer' }}>
@@ -238,7 +238,7 @@ export default function WhatsAppNotificationSection() {
         <div className="settings-block">
           <h3>API Provider & Credentials <span className="badge-optional">configurable</span></h3>
           <p className="section-note">
-            Willow supports Twilio WhatsApp API, Meta WhatsApp Cloud API, custom webhooks, or zero-config direct web links.
+            Grove supports Twilio WhatsApp API, Meta WhatsApp Cloud API, custom webhooks, or zero-config direct web links.
           </p>
 
           <div className="form-group">

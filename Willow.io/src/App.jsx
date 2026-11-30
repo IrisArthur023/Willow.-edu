@@ -1,45 +1,53 @@
-import React from 'react'
-import { Route, Switch, Redirect, useLocation } from 'wouter'
+import React, { Suspense } from 'react'
+import { Route, Switch, Redirect } from 'wouter'
 import CapsuleNavBar from './components/CapsuleNavBar'
-import SettingsRouter from './views/SettingsRouter'
-import UnifiedPlannerView from './views/UnifiedPlannerView'
-import NotesView from './views/NotesView'
-import ScheduleView from './views/ScheduleView'
+
+const SettingsRouter = React.lazy(() => import('./views/SettingsRouter'))
+const ScheduleView = React.lazy(() => import('./views/ScheduleView'))
+const HomeView = React.lazy(() => import('./views/HomeView'))
+const FocusView = React.lazy(() => import('./views/Focus/FocusView'))
+const CareerView = React.lazy(() => import('./features/career/CareerView'))
+const EncyclopediaView = React.lazy(() => import('./features/encyclopedia/EncyclopediaView'))
+const StudyToolsView = React.lazy(() => import('./features/study/StudyToolsView'))
+const PodsView = React.lazy(() => import('./features/pods/PodsView'))
+const OnboardingView = React.lazy(() => import('./views/OnboardingView'))
 
 export default function App() {
-  const [location] = useLocation()
-  const isSchedulePage = location === '/schedule' || location.startsWith('/schedule')
-
   return (
     <div className="app-layout">
-      {!isSchedulePage && <CapsuleNavBar />}
+      <CapsuleNavBar />
 
       <main className="app-main" id="main-content">
-        <Switch>
+        <Suspense fallback={<div className="view-loading" role="status">Opening Grove…</div>}>
+          <Switch>
 
-          {/* Settings: /settings and every /settings/... page live inside SettingsRouter
-              (profile, time, spending, summary, voice, ai, plan, privacy) */}
+          {/* Settings */}
           <Route path="/settings/*?" component={SettingsRouter} />
+          <Route path="/onboarding" component={OnboardingView} />
+          <Route path="/focus" component={FocusView} />
+          <Route path="/career" component={CareerView} />
+          <Route path="/encyclopedia" component={EncyclopediaView} />
+          <Route path="/study" component={StudyToolsView} />
+          <Route path="/pods" component={PodsView} />
 
-          {/* Old account address remains supported. */}
+          {/* Old account address */}
           <Route path="/account">
             <Redirect to="/settings/profile" replace />
           </Route>
 
-          {/* Student planning: Unified Calendar & Tasks */}
-          <Route path="/planner" component={UnifiedPlannerView} />
-          <Route path="/calendar" component={UnifiedPlannerView} />
-          <Route path="/tasks" component={UnifiedPlannerView} />
+          {/* All planner / calendar routes → ScheduleView */}
+          <Route path="/planner"  component={ScheduleView} />
+          <Route path="/calendar" component={ScheduleView} />
+          <Route path="/tasks"    component={ScheduleView} />
           <Route path="/schedule" component={ScheduleView} />
-          <Route path="/notes" component={NotesView} />
-          <Route path="/journal"><Redirect to="/notes" replace /></Route>
-          <Route path="/" component={UnifiedPlannerView} />
+          <Route path="/"         component={HomeView} />
 
-          {/* Removed and unknown pages return to the calendar. */}
+          {/* Unknown pages → calendar */}
           <Route>
-            <Redirect to="/calendar" replace />
+            <Redirect to="/" replace />
           </Route>
-        </Switch>
+          </Switch>
+        </Suspense>
       </main>
     </div>
   )

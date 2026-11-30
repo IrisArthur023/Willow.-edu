@@ -4,6 +4,7 @@ import { useAuth } from '../AuthContext'
 import { useTheme } from '../theme'
 import { studyApi } from '../services/studyApi'
 import Avatar from './Avatar'
+import { GroveIcon } from './GroveLogo'
 import {
   Settings,
   User,
@@ -12,27 +13,11 @@ import {
   ChevronDown,
   Sun,
   Moon,
+  House,
+  CalendarDays,
+  BriefcaseBusiness,
+  Timer,
 } from 'lucide-react'
-
-// SVG nav icons (no external icon lib needed for nav links)
-const IconLayoutDashboard = ({ size = 14 }) => (
-  <svg viewBox="0 0 24 24" width={size} height={size} stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round">
-    <rect x="3" y="3" width="7" height="7" />
-    <rect x="14" y="3" width="7" height="7" />
-    <rect x="3" y="14" width="7" height="7" />
-    <rect x="14" y="14" width="7" height="7" />
-  </svg>
-)
-
-const IconPen = ({ size = 14 }) => (
-  <svg viewBox="0 0 24 24" width={size} height={size} stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-    <polyline points="14 2 14 8 20 8" />
-    <line x1="16" y1="13" x2="8" y2="13" />
-    <line x1="16" y1="17" x2="8" y2="17" />
-    <polyline points="10 9 9 9 8 9" />
-  </svg>
-)
 
 export default function CapsuleNavBar() {
   const { user, logout } = useAuth()
@@ -42,7 +27,7 @@ export default function CapsuleNavBar() {
   const [navOpen, setNavOpen] = useState(true)
   const menuRef = useRef(null)
 
-  const userEmail = user?.email || 'student@willow.edu'
+  const userEmail = user?.email || 'student@grove.study'
   const userName = user?.username || user?.displayName || userEmail.split('@')[0] || 'Student'
   // Close dropdown when clicking outside
   useEffect(() => {
@@ -56,22 +41,18 @@ export default function CapsuleNavBar() {
   }, [])
 
   const navLinks = [
-    { href: '/calendar', label: 'Planner', Icon: IconLayoutDashboard },
-    { href: '/notes',    label: 'Notes',   Icon: IconPen },
+    { href: '/', label: 'Planner', Icon: House },
+    { href: '/calendar', label: 'Calendar', Icon: CalendarDays },
+    { href: '/career', label: 'Career', Icon: BriefcaseBusiness },
+    { href: '/focus', label: 'Focus', Icon: Timer },
+    { href: '/settings/profile', label: 'Settings', Icon: Settings },
   ]
 
   const isCurrent = (href) => {
-    if (href === '/calendar') {
-      return location.startsWith('/calendar') || location.startsWith('/tasks') || location.startsWith('/planner') || location === '/'
-    }
-    if (href === '/notes') {
-      return location.startsWith('/notes') || location.startsWith('/journal')
-    }
+    if (href === '/') return location === '/' || location === '/planner'
+    if (href === '/calendar') return location.startsWith('/calendar') || location.startsWith('/tasks') || location.startsWith('/schedule')
+    if (href === '/settings/profile') return location.startsWith('/settings')
     return location.startsWith(href)
-  }
-
-  if (location.startsWith('/schedule')) {
-    return null
   }
 
   return (
@@ -86,16 +67,7 @@ export default function CapsuleNavBar() {
           aria-label={navOpen ? 'Collapse navigation' : 'Expand navigation'}
           aria-expanded={navOpen}
         >
-          <svg className="capsule-mark" xmlns="http://www.w3.org/2000/svg" viewBox="124 190 490 356" aria-hidden="true">
-            <defs>
-              <path id="slab-c" d="M188 210 L331 407 C340 420 344 436 340 452 C338 459 335 465 331 470 L301 520 Q298 526 294 520 L160 326 C150 312 144 298 146 282 C148 268 154 258 162 248 Z" />
-            </defs>
-            <g fill="currentColor">
-              <use href="#slab-c" />
-              <use href="#slab-c" x="169" />
-              <path d="M546 210 L585 262 C594 274 594 296 585 308 L548 365 Q546 368 544 365 L506 310 C497 297 497 275 507 262 Z" />
-            </g>
-          </svg>
+          <GroveIcon className="capsule-mark" size={28} />
         </button>
 
         {/* Center navigation links — hidden when collapsed */}
@@ -152,7 +124,23 @@ export default function CapsuleNavBar() {
           {menuOpen && (
             <div className="capsule-menu-dropdown" role="menu">
               <div className="menu-header">
-                <Avatar user={user} size={38} />
+                {/* Larger avatar with camera overlay — links to Profile settings */}
+                <Link
+                  href="/settings/profile"
+                  className="menu-avatar-link"
+                  onClick={() => setMenuOpen(false)}
+                  title="Edit profile photo"
+                >
+                  <div className="menu-avatar-wrap">
+                    <Avatar user={user} size={52} />
+                    <span className="menu-avatar-cam" aria-hidden="true">
+                      <svg width={12} height={12} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+                        <circle cx="12" cy="13" r="4"/>
+                      </svg>
+                    </span>
+                  </div>
+                </Link>
                 <div className="menu-identity">
                   <span className="menu-name">{userName}</span>
                   <span className="menu-sub">{userEmail}</span>

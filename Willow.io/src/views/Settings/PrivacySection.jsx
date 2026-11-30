@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { useAuth } from '../../AuthContext'
 import { studyApi } from '../../services/studyApi'
 import { ShieldCheck, Download, Trash2, AlertTriangle, Calendar } from 'lucide-react'
@@ -6,10 +6,44 @@ import { ShieldCheck, Download, Trash2, AlertTriangle, Calendar } from 'lucide-r
 export default function PrivacySection() {
   const { user } = useAuth()
   const [gcalConnected, setGcalConnected] = useState(false)
+  const [calendarConsentOpen, setCalendarConsentOpen] = useState(false)
+  const [calendarBusy, setCalendarBusy] = useState(false)
+  const [lastSyncedAt, setLastSyncedAt] = useState(null)
+  const [calendarMessage, setCalendarMessage] = useState('')
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
   const [deleteStatus, setDeleteStatus] = useState('')
 
   const userId = user?.uid || user?.id
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    const callbackStatus = params.get('calendar')
+    if (callbackStatus) {
+      window.history.replaceState({}, '', window.location.pathname)
+      setCalendarMessage(callbackStatus === 'connected' ? 'Google Calendar is connected.' : 'Calendar connection wasn’t completed. You can try again whenever you like.')
+    }
+    if (!userId) return
+    studyApi.getCalendarConnectionStrict(userId).then(connection => {
+      setGcalConnected(Boolean(connection?.connected && !connection?.tokenExpired && !connection?.expired))
+      setLastSyncedAt(connection?.lastSyncedAt || null)
+    }).catch(() => setCalendarMessage('Calendar status is temporarily unavailable.'))
+  }, [userId])
+
+  async function connectCalendar() {
+    setCalendarBusy(true)
+    setCalendarMessage('')
+    try { await studyApi.connectCalendar(userId, window.location.pathname) }
+    catch (error) { setCalendarMessage(error.message || 'Could not start Google Calendar connection.') }
+    finally { setCalendarBusy(false) }
+  }
+
+  async function syncCalendar() {
+    setCalendarBusy(true)
+    setCalendarMessage('')
+    try { await studyApi.syncGoogleCalendar(userId); setLastSyncedAt(new Date().toISOString()); setCalendarMessage('Calendar synced.') }
+    catch (error) { setCalendarMessage(error.code === 'CALENDAR_TOKEN_EXPIRED' ? 'Calendar access expired. Reconnect to sync again.' : error.message || 'Sync failed. Try again.') }
+    finally { setCalendarBusy(false) }
+  }
 
   async function handleDeleteData() {
     if (!userId) return
@@ -23,12 +57,12 @@ export default function PrivacySection() {
     <section className="settings-section-panel">
       <header className="section-panel-header">
         <h2>Privacy & data</h2>
-        <p className="section-panel-sub">What Willow stores, for how long, and how to take it with you or delete it.</p>
+        <p className="section-panel-sub">What Grove stores, for how long, and how to take it with you or delete it.</p>
       </header>
 
       {/* What is stored */}
       <div className="settings-block">
-        <h3>What Willow stores</h3>
+        <h3>What Grove stores</h3>
         <ul className="privacy-list">
           <li><strong>Study sessions</strong> — subject, duration, start time, and whether it came from the timer or was entered by hand. Kept until you delete them.</li>
           <li><strong>Spending records</strong> — category, amount (in minor currency units), date, and an optional private note. Kept until you delete them. <em>Never</em> visible in pods, leaderboards or any public page.</li>
@@ -57,28 +91,36 @@ export default function PrivacySection() {
       <div className="settings-block">
         <h3>Google Calendar</h3>
         <p className="section-note">
-          Willow requests only the <code>calendar.freebusy</code> scope to detect free study windows, without reading event titles or details. OAuth tokens remain on the server.
+          Grove can see your basic Google profile, read calendar event details, and check free/busy times to fit study around your plans. Access is read-only: Grove cannot change your calendar. Authorization and tokens stay on the server.
         </p>
         <div className="calendar-status-box">
           <div className="cal-status-info">
             <Calendar size={17} />
             <div>
-              <strong>Status: {gcalConnected ? 'Connected (freebusy only)' : 'Not connected'}</strong>
-              <p>No event titles or details are ever read.</p>
+              <strong>Status: {gcalConnected ? 'Connected (read-only)' : 'Not connected'}</strong>
+              <p>{lastSyncedAt ? `Last synced ${new Date(lastSyncedAt).toLocaleString()}` : 'Tokens remain on the server.'}</p>
             </div>
           </div>
           {gcalConnected ? (
+            <>
             <button type="button" className="btn-danger-outline"
-              onClick={async () => { await studyApi.disconnectCalendar(userId); setGcalConnected(false) }}>
+              onClick={async () => { if (!window.confirm('Disconnect Google Calendar?')) return; setCalendarBusy(true); try { await studyApi.disconnectCalendar(userId); setGcalConnected(false); setLastSyncedAt(null) } catch (error) { setCalendarMessage(error.message) } finally { setCalendarBusy(false) } }} disabled={calendarBusy}>
               Disconnect calendar
             </button>
+            <button type="button" className="btn-secondary" onClick={syncCalendar} disabled={calendarBusy}>{calendarBusy ? 'Syncing…' : 'Sync now'}</button>
+            </>
           ) : (
-            <button type="button" className="btn-secondary"
-              onClick={async () => { await studyApi.connectCalendar(userId); setGcalConnected(true) }}>
-              Connect free/busy
+            <button type="button" className="btn-secondary" onClick={() => setCalendarConsentOpen(true)} disabled={calendarBusy}>
+              Connect Google Calendar
             </button>
           )}
         </div>
+        {calendarMessage && <p className="section-note" role="status">{calendarMessage}</p>}
+        {calendarConsentOpen && <div className="calendar-consent-panel" role="dialog" aria-labelledby="calendar-consent-title" aria-modal="true">
+          <h4 id="calendar-consent-title">What Grove asks Google for</h4>
+          <p>Your name, email, and profile; read-only event details so Grove can show your schedule; and free/busy times to find open study blocks. Grove cannot create, edit, or delete events. Your backend handles Google’s authorization and stores tokens securely.</p>
+          <div><button type="button" className="btn-ghost" onClick={() => setCalendarConsentOpen(false)}>Cancel</button><button type="button" className="btn-primary" onClick={connectCalendar} disabled={calendarBusy}>{calendarBusy ? 'Connecting…' : 'Continue to Google'}</button></div>
+        </div>}
       </div>
 
       {/* Export & delete */}

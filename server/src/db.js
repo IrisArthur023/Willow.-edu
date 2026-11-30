@@ -391,7 +391,7 @@ export const db = {
     }
     return {
       connected: true,
-      scope: 'https://www.googleapis.com/auth/calendar.freebusy',
+      scope: 'https://www.googleapis.com/auth/calendar.events.readonly',
       connectedAt: conn.connectedAt,
       lastSync: conn.lastSync || null
     }

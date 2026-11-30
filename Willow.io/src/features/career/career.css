@@ -1,0 +1,51 @@
+@import '../featureStyles.css';
+.career-page { gap:20px; }
+.career-top-grid { width:100%; display:grid; grid-template-columns:minmax(0,1fr) minmax(280px,.9fr); gap:15px; }
+.feature-card-title { display:flex; align-items:center; justify-content:space-between; color:var(--accent); }
+.feature-card-title h2,.feature-section-heading h2,.feature-card h2 { color:var(--text-h); font:400 1.4rem/1.2 "Playfair Display",Georgia,serif; letter-spacing:-.03em; margin-top:4px; }
+.feature-card-intro { color:var(--muted); font-size:.8rem; margin:10px 0; }
+.readiness-list { display:grid; gap:7px; margin-top:12px; }
+.readiness-list li { display:flex; align-items:center; gap:9px; color:var(--text); font-size:.79rem; }
+.readiness-list li > span:last-child { margin-left:auto; color:var(--muted); font-size:.7rem; }
+.readiness-dot { width:10px; height:10px; border:1px solid var(--line); border-radius:50%; }
+.readiness-dot.ready { border-color:var(--accent); background:var(--accent); box-shadow:inset 0 0 0 2px var(--panel); }
+.career-entry-form { display:grid; grid-template-columns:1fr 1fr; gap:8px 10px; margin-top:12px; }
+.career-entry-form label { display:grid; gap:4px; color:var(--muted); font-size:.7rem; }
+.career-entry-form label:has(textarea),.career-entry-form .feature-primary-button { grid-column:1/-1; }
+.career-entry-form input,.career-entry-form select,.career-entry-form textarea,.application-card select { min-width:0; width:100%; min-height:38px; border:1px solid var(--line); border-radius:8px; padding:7px 9px; background:var(--bg); color:var(--text); font:inherit; font-size:.76rem; }
+.career-entry-form textarea { resize:vertical; }
+.feature-primary-button,.feature-quiet-button { min-height:44px; display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:8px 12px; border:1px solid var(--line); border-radius:8px; color:var(--text); font:inherit; font-size:.74rem; }
+.feature-primary-button { border-color:var(--accent); background:var(--accent); color:var(--on-accent); font-weight:600; }
+.feature-primary-button:disabled { opacity:.65; }
+.feature-quiet-button:hover { background:var(--bg-3); }
+.feature-section { width:100%; display:grid; gap:12px; }
+.feature-section-heading { display:flex; align-items:end; justify-content:space-between; gap:10px; }
+.career-portfolio-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+.portfolio-entry { display:flex; flex-direction:column; gap:9px; }
+.portfolio-category { width:fit-content; color:var(--accent); font-size:.62rem; font-weight:600; letter-spacing:.09em; text-transform:uppercase; }
+.portfolio-entry h3 { margin:0; color:var(--text-h); font-size:.95rem; text-transform:none; letter-spacing:0; }
+.portfolio-date { display:flex; align-items:center; gap:6px; color:var(--muted); font-size:.7rem; }
+.portfolio-learned { color:var(--muted); font:italic .8rem/1.6 "Playfair Display",Georgia,serif; }
+.application-board { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:9px; }
+.application-lane { min-width:0; padding:11px; border:1px solid var(--line); background:var(--panel); }
+.application-lane h3 { display:flex; align-items:center; justify-content:space-between; margin:0 0 10px; font-size:.68rem; text-transform:none; letter-spacing:0; }
+.application-lane h3 span { color:var(--muted); }
+.application-card { display:grid; gap:6px; margin-top:7px; padding:10px; border:1px solid var(--line); background:var(--bg); }
+.application-card strong { color:var(--text-h); font-size:.77rem; }
+.application-card small { color:var(--muted); font-size:.65rem; }
+.application-card select { min-height:32px; font-size:.66rem; }
+.career-lower-grid { grid-template-columns:1fr 1fr; }
+.career-simple-row { display:flex; justify-content:space-between; gap:12px; margin-top:10px; padding-top:9px; border-top:1px solid var(--line); color:var(--text); font-size:.78rem; }
+.career-simple-row span { color:var(--muted); font-size:.69rem; }
+.feature-page { width:min(1160px,100%); min-height:100%; padding:25px 4px 44px; display:flex; flex-direction:column; gap:17px; color:var(--text); }
+.feature-header { width:100%; display:flex; justify-content:space-between; align-items:center; padding:25px clamp(20px,4vw,50px); border:1px solid var(--line); background:linear-gradient(116deg,var(--panel),var(--bg-3)); }
+.feature-header h1 { margin:8px 0 5px; color:var(--text-h); font:400 clamp(2rem,4vw,3rem)/1.1 "Playfair Display",Georgia,serif; letter-spacing:-.045em; }
+.feature-header p:not(.feature-eyebrow) { color:var(--muted); font-size:.82rem; }
+.feature-header-icon { width:58px;height:58px;display:grid;place-items:center;border:1px solid var(--line);border-radius:50%;color:var(--accent); }
+.feature-eyebrow { color:var(--muted); font-size:.59rem; font-weight:600; letter-spacing:.15em; }
+.feature-card { min-width:0; padding:17px; border:1px solid var(--line); background:var(--panel); }
+.feature-mode-note,.feature-endnote { color:var(--muted); font-size:.7rem; }
+.feature-empty { color:var(--muted); font-size:.76rem; line-height:1.6; }
+.feature-error { width:100%; padding:9px 12px; border:1px solid #ae7b70; color:#bd867b; font-size:.76rem; }
+@media(max-width:960px) { .career-top-grid { grid-template-columns:1fr 1fr; }.application-board { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:650px) { .feature-page { padding:8px 0 25px; }.feature-header { padding:20px 17px; }.career-top-grid,.career-lower-grid { grid-template-columns:1fr; }.career-portfolio-grid { grid-template-columns:1fr; }.application-board { grid-template-columns:1fr 1fr; }.feature-section-heading { align-items:flex-start; flex-direction:column; } }

@@ -1,10 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="124 190 490 356">
-  <defs>
-    <path id="s" d="M188 210 L331 407 C340 420 344 436 340 452 C338 459 335 465 331 470 L301 520 Q298 526 294 520 L160 326 C150 312 144 298 146 282 C148 268 154 258 162 248 Z"/>
-  </defs>
-  <g fill="#aa3bff">
-    <use href="#s"/>
-    <use href="#s" x="169"/>
-    <path d="M546 210 L585 262 C594 274 594 296 585 308 L548 365 Q546 368 544 365 L506 310 C497 297 497 275 507 262 Z"/>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
+  <circle cx="16" cy="16" r="14.5" fill="#0D1F18" stroke="#A9DCC1" stroke-width="1.15"/>
+  <path d="M16 22V12m0 4c-4.2-.2-6-2.4-6.5-5.5 3.7-.1 6 1.4 6.5 5.5Zm0-2c.2-3.8 2.4-5.7 5.6-6.2.1 3.6-1.4 5.8-5.6 6.2Z" stroke="#A9DCC1" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M12.5 22h7" stroke="#A9DCC1" stroke-width="1.15" stroke-linecap="round"/>
 </svg>

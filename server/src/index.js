@@ -72,16 +72,13 @@ app.use((err, req, res, next) => {
   })
 })
 
+// Require valid Google OAuth configuration in environment variables
+getGoogleOAuthConfig()
+
 app.listen(PORT, () => {
   console.log(`🚀 Willow Auth Backend running at http://localhost:${PORT}`)
   console.log(`📡 Health check: http://localhost:${PORT}/api/health`)
   console.log(`🔐 Auth API:     http://localhost:${PORT}/api/auth`)
-  try {
-    const { clientId } = getGoogleOAuthConfig()
-    console.log(`🌐 Google OAuth configured with client ID: ${clientId.slice(0, 15)}...`)
-  } catch (err) {
-    console.warn(`⚠️ Google OAuth warning: ${err.message}`)
-  }
 })
 
 export default app
