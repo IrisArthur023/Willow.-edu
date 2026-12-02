@@ -3,6 +3,7 @@ import express from 'express'
 import cors from 'cors'
 import authRoutes from './routes/authRoutes.js'
 import studyRoutes from './routes/studyRoutes.js'
+import telegramRoutes from './routes/telegramRoutes.js'
 import { getGoogleOAuthConfig } from './googleOAuth.js'
 
 const app = express()
@@ -54,6 +55,7 @@ app.get('/api/health', (req, res) => {
 // Authentication and study routes
 app.use('/api/auth', authRoutes)
 app.use('/api/study', studyRoutes)
+app.use('/api/telegram', telegramRoutes)
 
 // 404 handler
 app.use((req, res) => {

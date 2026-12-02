@@ -1,10 +1,15 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
+import './theme.css'
 import App from './App.jsx'
 import AuthPage from './AuthPage.jsx'
 import { AuthProvider, useAuth } from './AuthContext.jsx'
 import { GroveIcon } from './components/GroveLogo.jsx'
+import { applyTheme, getTheme } from './theme'
+
+// Ensure the app-wide theme attribute is set before first paint.
+applyTheme(getTheme())
 
 function Root() {
   const { user } = useAuth()

@@ -34,7 +34,17 @@ The server will start at:
 PORT=5000
 JWT_SECRET=your_custom_secret_key
 JWT_EXPIRES_IN=7d
+TELEGRAM_BOT_TOKEN=your_rotated_bot_token
+TELEGRAM_WEBHOOK_SECRET=your_random_secret_at_least_32_chars
 ```
+
+### Telegram notifications
+
+Telegram credentials are server-only. Set `TELEGRAM_BOT_TOKEN` and a random `TELEGRAM_WEBHOOK_SECRET` in the backend environment, then configure the bot webhook to `https://<your-api-host>/api/telegram/webhook` with Telegram's `secret_token` set to the same webhook secret. Use HTTPS in production.
+
+After deployment, a signed-in user can open **Settings → Telegram alerts**, generate a pairing code, and send `/start <code>` to the bot. The code expires after 10 minutes. The authenticated API also exposes `GET /api/telegram/status`, `POST /api/telegram/pairing`, `POST /api/telegram/test`, and `POST /api/telegram/notify` (`{ "text": "..." }`).
+
+Do not put the bot token in frontend variables or commit it. Rotate any token that has been pasted into chat, logs, or source control before configuring the server.
 
 ---
 

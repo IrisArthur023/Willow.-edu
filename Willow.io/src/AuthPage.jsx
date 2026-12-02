@@ -1,11 +1,24 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { GoogleLogin, GoogleOAuthProvider } from '@react-oauth/google'
 import { useLocation } from 'wouter'
 import { useAuth } from './AuthContext'
 import { authApi } from './services/api'
 import { authErrorMessage } from './services/authErrors'
+import { applyTheme, getTheme } from './theme'
+import { GroveIcon } from './components/GroveLogo'
 
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || ''
+
+function GoogleGlyph() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+      <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+      <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
+      <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
+      <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+    </svg>
+  )
+}
 
 export default function AuthPage() {
   const { login } = useAuth()
@@ -16,6 +29,15 @@ export default function AuthPage() {
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+
+  useEffect(() => {
+    applyTheme(getTheme())
+  }, [])
+
+  function switchMode(next) {
+    setMode(next)
+    setError('')
+  }
 
   async function submit(event) {
     event.preventDefault()
@@ -31,64 +53,160 @@ export default function AuthPage() {
         ? await authApi.signUp(cleanEmail, password, username.trim())
         : await authApi.signIn(cleanEmail, password)
       login(result)
-      if (mode === 'signup') setLocation('/onboarding')
+      setLocation(mode === 'signup' ? '/welcome' : '/')
     } catch (requestError) {
       setError(authErrorMessage(requestError, mode))
-    } finally { setLoading(false) }
+    } finally {
+      setLoading(false)
+    }
   }
 
   async function continueAsGuest() {
     setLoading(true)
     setError('')
-    try { login(await authApi.continueAsGuest()); setLocation('/') }
-    catch (requestError) { setError(authErrorMessage(requestError, 'signin')) }
-    finally { setLoading(false) }
+    try {
+      login(await authApi.continueAsGuest())
+      setLocation('/')
+    } catch (requestError) {
+      setError(authErrorMessage(requestError, 'signin'))
+    } finally {
+      setLoading(false)
+    }
   }
 
   async function signInGoogle(response) {
     if (!response?.credential) return setError('Google did not return a sign-in credential.')
     setLoading(true)
     setError('')
-    try { login(await authApi.signInGoogle(response.credential)); setLocation('/') }
-    catch (requestError) { setError(authErrorMessage(requestError, 'signin')) }
-    finally { setLoading(false) }
+    try {
+      login(await authApi.signInGoogle(response.credential))
+      setLocation('/')
+    } catch (requestError) {
+      setError(authErrorMessage(requestError, 'signin'))
+    } finally {
+      setLoading(false)
+    }
   }
 
+  const googleButton = GOOGLE_CLIENT_ID ? (
+    <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
+      <GoogleLogin
+        onSuccess={signInGoogle}
+        onError={() => setError('Google sign-in was cancelled or could not be completed.')}
+        render={({ onClick, disabled }) => (
+          <button
+            type="button"
+            className="gu-btn gu-btn-outline gu-btn-block gu-google-btn"
+            onClick={onClick}
+            disabled={disabled || loading}
+          >
+            <GoogleGlyph /> Continue with Gmail
+          </button>
+        )}
+      />
+    </GoogleOAuthProvider>
+  ) : (
+    <button
+      type="button"
+      className="gu-btn gu-btn-outline gu-btn-block gu-google-btn"
+      onClick={() => setError('Google sign-in is not configured for this build. Use email instead.')}
+      disabled={loading}
+    >
+      <GoogleGlyph /> Continue with Gmail
+    </button>
+  )
+
   return (
-    <div className="grove-auth-screen">
-      <div className="grove-auth-bg" aria-hidden="true" />
-      <div className="grove-auth-container">
-        <section className="grove-auth-hero-col">
-          <div className="grove-auth-brand-tag">GROVE</div>
-          <div className="grove-auth-hero-center">
-            <h1 className="grove-auth-giant-title"><span className="grove-title-white">STUDY.</span><span className="grove-title-green">GROW.</span></h1>
-            <p className="grove-auth-hero-sub">A calmer place to make a plan, find your focus, and move toward the future you want.</p>
-          </div>
-          <div className="grove-auth-hero-footer">Study, plan, grow. Your progress belongs to you.</div>
-        </section>
-        <section className="grove-auth-card-col">
-          <div className="grove-auth-glass-card">
-            <div className="grove-auth-step-row"><span className="grove-auth-step-text">{mode === 'signup' ? 'Create your account' : 'Welcome back'}</span><div className="grove-auth-step-track"><div className="grove-auth-step-fill" style={{ width: '100%' }} /></div></div>
-            <div className="grove-auth-tab-pill">
-              <button type="button" className={`grove-auth-pill-tab ${mode === 'signin' ? 'active' : ''}`} onClick={() => { setMode('signin'); setError('') }}>Sign in</button>
-              <button type="button" className={`grove-auth-pill-tab ${mode === 'signup' ? 'active' : ''}`} onClick={() => { setMode('signup'); setError('') }}>Create account</button>
+    <div className="grove-ui gu-screen">
+      <div className="gu-col gu-auth-col">
+        <header className="gu-auth-head">
+          <span className="gu-brand" aria-hidden="true"><GroveIcon size={48} /></span>
+          <h1 className="gu-title">{mode === 'signup' ? 'create your account' : 'welcome back'}</h1>
+          <p className="gu-subtitle">
+            {mode === 'signup'
+              ? 'A calmer place to plan your studies and keep your progress.'
+              : 'Pick up your timetable, tasks and study log.'}
+          </p>
+        </header>
+
+        {googleButton}
+
+        <div className="gu-or" role="separator">or use your email</div>
+
+        <form onSubmit={submit} className="gu-form" noValidate>
+          {mode === 'signup' && (
+            <div className="gu-field">
+              <label className="gu-label" htmlFor="auth-name">Name<span className="gu-required" aria-hidden="true">*</span></label>
+              <input
+                id="auth-name"
+                className="gu-input"
+                type="text"
+                value={username}
+                onChange={event => setUsername(event.target.value)}
+                placeholder="Ama Mensah"
+                autoComplete="name"
+                required
+                aria-required="true"
+                aria-invalid={Boolean(error) && username.trim().length < 2}
+              />
             </div>
-            <h2 className="grove-auth-card-heading">{mode === 'signup' ? 'Start your Grove' : 'Welcome back'}</h2>
-            <p className="grove-auth-card-subheading">{mode === 'signup' ? 'Your next step starts here.' : 'Sign in to pick up where you left off.'}</p>
-            {GOOGLE_CLIENT_ID && <div className="grove-auth-google-wrapper"><GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}><GoogleLogin onSuccess={signInGoogle} onError={() => setError('Google sign-in was cancelled or could not be completed.')} text="continue_with" shape="rectangular" theme="outline" size="large" width="320" /></GoogleOAuthProvider></div>}
-            <div className="grove-auth-or-divider"><span>or use email</span></div>
-            <form onSubmit={submit} className="grove-auth-form-body" noValidate>
-              {mode === 'signup' && <div className="grove-auth-field-group"><label htmlFor="auth-username">Name</label><input id="auth-username" type="text" value={username} onChange={event => setUsername(event.target.value)} placeholder="Ama" autoComplete="name" required /></div>}
-              <div className="grove-auth-field-group"><label htmlFor="auth-email">Email</label><input id="auth-email" type="email" value={email} onChange={event => setEmail(event.target.value)} placeholder="name@school.edu" autoComplete="email" required /></div>
-              <div className="grove-auth-field-group"><label htmlFor="auth-password">Password</label><input id="auth-password" type="password" value={password} onChange={event => setPassword(event.target.value)} placeholder="At least 8 characters" autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} required /></div>
-              {error && <p className="grove-auth-error-msg" role="alert">{error}</p>}
-              <button type="submit" className="grove-auth-submit-btn" disabled={loading}>{loading ? 'Please wait…' : mode === 'signup' ? 'Create account' : 'Sign in'}</button>
-            </form>
-            <button type="button" className="grove-auth-guest-link" onClick={continueAsGuest} disabled={loading}>Continue as guest <span aria-hidden="true">→</span></button>
+          )}
+
+          <div className="gu-field">
+            <label className="gu-label" htmlFor="auth-email">Email<span className="gu-required" aria-hidden="true">*</span></label>
+            <input
+              id="auth-email"
+              className="gu-input"
+              type="email"
+              value={email}
+              onChange={event => setEmail(event.target.value)}
+              placeholder="ama@gmail.com"
+              autoComplete="email"
+              inputMode="email"
+              required
+              aria-required="true"
+            />
           </div>
-        </section>
+
+          <div className="gu-field">
+            <label className="gu-label" htmlFor="auth-password">Password<span className="gu-required" aria-hidden="true">*</span></label>
+            <input
+              id="auth-password"
+              className="gu-input"
+              type="password"
+              value={password}
+              onChange={event => setPassword(event.target.value)}
+              placeholder={mode === 'signup' ? 'At least 8 characters' : 'Your password'}
+              autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
+              required
+              aria-required="true"
+            />
+          </div>
+
+          {error && <p className="gu-error" role="alert" aria-live="assertive">{error}</p>}
+
+          <button type="submit" className="gu-btn gu-btn-primary gu-btn-block" disabled={loading}>
+            {loading ? 'Please wait…' : mode === 'signup' ? 'Create account' : 'Sign in'}
+          </button>
+        </form>
+
+        <div className="gu-auth-foot">
+          <span className="gu-subtitle">
+            {mode === 'signup' ? 'Already have an account?' : 'New here?'}
+          </span>
+          <button
+            type="button"
+            className="gu-link"
+            onClick={() => switchMode(mode === 'signup' ? 'signin' : 'signup')}
+          >
+            {mode === 'signup' ? 'Sign in' : 'Create an account'}
+          </button>
+        </div>
+
+        <button type="button" className="gu-link gu-link--muted" onClick={continueAsGuest} disabled={loading}>
+          Continue as guest
+        </button>
       </div>
     </div>
   )
 }
-

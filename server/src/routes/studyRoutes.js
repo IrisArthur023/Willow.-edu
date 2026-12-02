@@ -38,11 +38,12 @@ function validateTask(data, existing = {}) {
   return null
 }
 
-function calendarReturnUrl(status, origin, returnPath = '/onboarding') {
+function calendarReturnUrl(status, origin, returnPath = '/onboarding', reason = '') {
   const base = (origin || process.env.FRONTEND_URL || 'http://localhost:5174').replace(/\/$/, '')
   const safePath = returnPath && returnPath.startsWith('/') ? returnPath : `/${returnPath || 'onboarding'}`
   const url = new URL(safePath, base)
   url.searchParams.set('calendar', status)
+  if (reason) url.searchParams.set('calendarError', reason)
   return url.toString()
 }
 
@@ -396,7 +397,14 @@ router.get('/calendar/callback', async (req, res) => {
   pendingCalendarAuth.delete(state)
 
   if (!pending || pending.expiresAt <= Date.now() || req.query.error || !req.query.code) {
-    return res.redirect(calendarReturnUrl('error', pending?.returnOrigin, pending?.returnPath))
+    const reason = req.query.error === 'access_denied'
+      ? 'access_denied'
+      : req.query.error
+        ? 'google_authorization_failed'
+        : !req.query.code
+          ? 'authorization_code_missing'
+          : 'state_expired'
+    return res.redirect(calendarReturnUrl('error', pending?.returnOrigin, pending?.returnPath, reason))
   }
 
   try {
@@ -414,7 +422,7 @@ router.get('/calendar/callback', async (req, res) => {
     return res.redirect(calendarReturnUrl('connected', pending.returnOrigin, pending.returnPath))
   } catch (err) {
     console.error('Google Calendar OAuth callback failed:', err.message)
-    return res.redirect(calendarReturnUrl('error', pending?.returnOrigin, pending?.returnPath))
+    return res.redirect(calendarReturnUrl('error', pending?.returnOrigin, pending?.returnPath, 'token_exchange_failed'))
   }
 })
 
@@ -447,28 +455,40 @@ router.post('/calendar/sync', async (req, res) => {
       headers: { Authorization: `Bearer ${token}` }
     })
 
-    if (gRes.ok) {
-      const gData = await gRes.json()
-      const items = gData.items || []
-      const existingEvents = db.listCalendarEvents(req.user.id)
+    if (!gRes.ok) {
+      const gError = await gRes.json().catch(() => ({}))
+      const providerMessage = gError.error?.message || gError.error_description
+      const message = gRes.status === 401 || gRes.status === 403
+        ? 'Google rejected Calendar access. Reconnect your Google Calendar and try again.'
+        : providerMessage || `Google Calendar request failed with status ${gRes.status}.`
+      return res.status(502).json({
+        error: 'GoogleCalendarApiError',
+        message,
+        providerStatus: gRes.status,
+        events: db.listCalendarEvents(req.user.id),
+      })
+    }
 
-      for (const item of items) {
-        const gId = `gcal_${item.id}`
-        const alreadyExists = existingEvents.some(e => e.id === gId || e.googleEventId === item.id)
-        if (!alreadyExists && item.summary) {
-          const start = item.start?.dateTime || (item.start?.date ? `${item.start.date}T09:00:00.000Z` : null)
-          const end = item.end?.dateTime || (item.end?.date ? `${item.end.date}T10:00:00.000Z` : null)
-          if (start && end) {
-            db.createCalendarEvent(req.user.id, {
-              id: gId,
-              title: item.summary,
-              type: 'class',
-              start,
-              end,
-              source: 'google_calendar',
-              googleEventId: item.id,
-            })
-          }
+    const gData = await gRes.json()
+    const items = gData.items || []
+    const existingEvents = db.listCalendarEvents(req.user.id)
+
+    for (const item of items) {
+      const gId = `gcal_${item.id}`
+      const alreadyExists = existingEvents.some(e => e.id === gId || e.googleEventId === item.id)
+      if (!alreadyExists && item.summary) {
+        const start = item.start?.dateTime || (item.start?.date ? `${item.start.date}T09:00:00.000Z` : null)
+        const end = item.end?.dateTime || (item.end?.date ? `${item.end.date}T10:00:00.000Z` : null)
+        if (start && end) {
+          db.createCalendarEvent(req.user.id, {
+            id: gId,
+            title: item.summary,
+            type: 'class',
+            start,
+            end,
+            source: 'google_calendar',
+            googleEventId: item.id,
+          })
         }
       }
     }

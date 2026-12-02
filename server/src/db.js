@@ -101,6 +101,21 @@ export const db = {
     return users.find(u => u.id === id) || null
   },
 
+  setTelegramChatId(userId, chatId) {
+    const users = usersStore.read()
+    const user = users.find(u => u.id === userId)
+    if (!user) return null
+    user.telegramChatId = String(chatId)
+    user.updatedAt = new Date().toISOString()
+    usersStore.write(users)
+    return user
+  },
+
+  findUserByTelegramChatId(chatId) {
+    const target = String(chatId)
+    return usersStore.read().find(user => user.telegramChatId === target) || null
+  },
+
   createUser({ email, passwordHash, name }) {
     const users = usersStore.read()
     const newUser = {

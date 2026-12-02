@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link } from 'wouter'
-import { ArrowRight, BookOpen, Check, Clock3, Plus, RotateCcw, Sparkles } from 'lucide-react'
+import { ArrowRight, BookOpen, Check, Plus, RotateCcw, Sparkles } from 'lucide-react'
 import { useAuth } from '../../AuthContext'
 import { featureApi } from '../../services/featureApi'
 import { studyApi } from '../../services/studyApi'
@@ -70,7 +69,6 @@ export default function StudyToolsView() {
         <section className="feature-card"><div className="feature-card-title"><div><p className="feature-eyebrow">SELF-TEST</p><h2>Recall without looking</h2></div><Check size={18} /></div>{active ? <form className="study-form" onSubmit={checkAnswer}><p className="study-quiz-question">{active.front}</p><label>Your answer<input value={quizAnswer} onChange={event => { setQuizAnswer(event.target.value); setQuizState('') }} /></label><button className="feature-quiet-button" type="submit">Check answer</button>{quizState && <p className="study-message" role="status">{quizState}</p>}<button type="button" className="study-reveal-button" onClick={() => { setFlipped(true); setQuizState('') }}>Reveal answer</button></form> : <p className="feature-empty">Add cards to make a small recall quiz from your own notes.</p>}</section>
         <section className="feature-card"><div className="feature-card-title"><div><p className="feature-eyebrow">TEACH IT BACK</p><h2>Explain it in your own words</h2></div><Sparkles size={18} /></div><form className="study-form" onSubmit={saveTeachBack}><label>Topic<input value={topic} onChange={event => setTopic(event.target.value)} placeholder="What did you study?" maxLength={120} /></label><label>Your explanation<textarea value={teachBack} onChange={event => setTeachBack(event.target.value)} rows={4} maxLength={2000} placeholder="Write what you understand, as if explaining to a friend…" /></label><button type="submit" className="feature-primary-button">Save reflection <ArrowRight size={15} /></button></form></section>
       </div>
-      <Link href="/focus" className="study-focus-link"><Clock3 size={17} /><span>Ready for a longer session?</span> Open the focus timer <ArrowRight size={15} /></Link>
     </main>
   )
 }

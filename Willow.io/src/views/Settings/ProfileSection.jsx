@@ -3,6 +3,7 @@ import { useAuth } from '../../AuthContext'
 import { studyApi } from '../../services/studyApi'
 import Avatar from '../../components/Avatar'
 import { Save, Check, Camera, Trash2, LogOut, Upload } from 'lucide-react'
+import './ProfileSection.css'
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 const CURRENCIES = [
@@ -17,11 +18,78 @@ const CURRENCIES = [
   { code: 'ZAR', symbol: 'R', name: 'South African Rand' },
 ]
 
+function activityDate(item, fallbackField) {
+  const value = item?.createdAt || item?.updatedAt || item?.searchedAt || item?.timestamp || item?.date || item?.[fallbackField]
+  if (!value) return ''
+  if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)) return value
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return ''
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+}
+
+function localDayKey(date) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+}
+
+function ProfileActivity({ tasks, sessions, searches }) {
+  const today = new Date()
+  today.setHours(12, 0, 0, 0)
+  const todayKey = localDayKey(today)
+  const start = new Date(today)
+  start.setDate(today.getDate() - ((today.getDay() + 6) % 7) - 15 * 7)
+  const counts = new Map()
+  const addActivity = (item, field) => {
+    const key = activityDate(item, field)
+    if (key && key <= todayKey) counts.set(key, (counts.get(key) || 0) + 1)
+  }
+  tasks.forEach(item => addActivity(item, 'dueAt'))
+  sessions.forEach(item => addActivity(item, 'startedAt'))
+  searches.forEach(item => addActivity(item, 'createdAt'))
+  const weeks = Array.from({ length: 16 }, (_, weekIndex) => {
+    const days = Array.from({ length: 7 }, (_, dayIndex) => {
+      const date = new Date(start)
+      date.setDate(start.getDate() + weekIndex * 7 + dayIndex)
+      const key = localDayKey(date)
+      const count = counts.get(key) || 0
+      return { date, key, count, isToday: key === localDayKey(today) }
+    })
+    const prev = weekIndex ? new Date(start.getFullYear(), start.getMonth(), start.getDate() + (weekIndex - 1) * 7) : null
+    const monthLabel = !prev || prev.getMonth() !== days[0].date.getMonth()
+      ? days[0].date.toLocaleDateString(undefined, { month: 'short' })
+      : ''
+    return { days, monthLabel }
+  })
+  const visibleDays = new Set(weeks.flatMap(week => week.days.map(day => day.key)))
+  const activeDays = [...counts.entries()].filter(([key, count]) => count > 0 && visibleDays.has(key)).length
+
+  return (
+    <section className="profile-activity settings-block" aria-labelledby="profile-activity-title">
+      <h3 id="profile-activity-title">Your activity</h3>
+      <div className="profile-activity-summary"><strong>{activeDays}</strong><span>days with activity in the last 16 weeks</span></div>
+      <div className="profile-heatmap-wrap">
+        <div className="profile-heatmap-months" aria-hidden="true"><span />{weeks.map((week, index) => <span key={index}>{week.monthLabel}</span>)}</div>
+        <div className="profile-heatmap" role="group" aria-label="Daily activity over the last 16 weeks">
+          <div className="profile-heatmap-weekdays" aria-hidden="true">{['M', '', 'W', '', 'F', '', ''].map((day, index) => <span key={index}>{day}</span>)}</div>
+          {weeks.map((week, index) => <div className="profile-heatmap-week" key={index}>{week.days.map(day => <span key={day.key} role="img" className={`profile-heatmap-day level-${Math.min(day.count, 4)}${day.isToday ? ' is-today' : ''}`} title={`${day.date.toLocaleDateString()}: ${day.count} ${day.count === 1 ? 'activity' : 'activities'}`} aria-label={`${day.date.toLocaleDateString()}: ${day.count} ${day.count === 1 ? 'activity' : 'activities'}`} />)}</div>)}
+        </div>
+      </div>
+      <div className="profile-activity-legend"><span>Less</span>{[0, 1, 2, 3, 4].map(level => <i className={`level-${level}`} key={level} />)}<span>More</span></div>
+      <div className="profile-activity-stats">
+        <div><strong>{tasks.length}</strong><span>tasks added</span></div>
+        <div><strong>{sessions.length}</strong><span>study sessions</span></div>
+        <div><strong>{searches.length}</strong><span>searches</span></div>
+      </div>
+      <p className="profile-activity-note">Each square is a day. It counts tasks you add, study sessions you log and topics you research. Resting is fine.</p>
+    </section>
+  )
+}
+
 export default function ProfileSection() {
   const { user, updateAvatar, logout } = useAuth()
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [savedMsg, setSavedMsg] = useState('')
+  const [saveError, setSaveError] = useState('')
   const [avatarError, setAvatarError] = useState('')
   const fileInputRef = useRef(null)
 
@@ -35,10 +103,20 @@ export default function ProfileSection() {
   const [country, setCountry]                   = useState('United States')
   const [currency, setCurrency]                 = useState('USD')
   const [monthlyBudgetMajor, setMonthlyBudgetMajor] = useState(50)
+  const [activity, setActivity] = useState({ tasks: [], sessions: [], searches: [] })
+  const [personalDetails, setPersonalDetails] = useState(null)
+  const [displayName, setDisplayName] = useState(user?.username || user?.displayName || '')
+  const [purpose, setPurpose] = useState('studies')
+  const [scheduleMode, setScheduleMode] = useState('upload')
+  const [scheduleFile, setScheduleFile] = useState(null)
+  const [scheduleText, setScheduleText] = useState('')
+  const scheduleInputRef = useRef(null)
+  const [slidesFile, setSlidesFile] = useState(null)
+  const slidesInputRef = useRef(null)
 
   const userId = user?.uid || user?.id
   const userName = user?.username || user?.displayName || user?.email?.split('@')[0] || 'Student'
-  const accountType = user?.localOnly ? 'Guest session' : 'Signed in'
+  const accountType = user?.localOnly ? 'Guest' : 'Signed in'
 
   useEffect(() => {
     if (!userId) return
@@ -58,6 +136,36 @@ export default function ProfileSection() {
       }
       setLoading(false)
     })
+  }, [userId, userName])
+
+  useEffect(() => {
+    if (!userId) return undefined
+    let active = true
+    studyApi.getPersonalDetails(userId).then(details => {
+      if (!active || !details) return
+      setPersonalDetails(details)
+      setDisplayName(details.name || userName)
+      setPurpose(details.purpose || 'studies')
+      setScheduleMode(details.schedule?.mode === 'manual' ? 'manual' : 'upload')
+      if (details.schedule?.mode === 'manual') setScheduleText(details.schedule.text || '')
+      if (details.schedule?.mode === 'upload' && details.schedule.fileName) setScheduleFile(details.schedule)
+      if (details.slides?.fileName) setSlidesFile(details.slides)
+    })
+    return () => { active = false }
+  }, [userId, userName])
+
+  useEffect(() => {
+    if (!userId) return undefined
+    let active = true
+    Promise.allSettled([studyApi.getTasks(userId), studyApi.getSessions(userId), studyApi.getResearchHistory()]).then(([tasks, sessions, searches]) => {
+      if (!active) return
+      setActivity({
+        tasks: tasks.status === 'fulfilled' ? tasks.value || [] : [],
+        sessions: sessions.status === 'fulfilled' ? sessions.value || [] : [],
+        searches: searches.status === 'fulfilled' ? searches.value || [] : [],
+      })
+    })
+    return () => { active = false }
   }, [userId])
 
   const toggleDay = d =>
@@ -66,6 +174,10 @@ export default function ProfileSection() {
   async function handleSave(e) {
     e.preventDefault()
     if (!userId) return
+    setSaveError('')
+    if (displayName.trim().length < 2) return setSaveError('Please enter a name with at least two characters.')
+    if (purpose === 'studies' && scheduleMode === 'upload' && !scheduleFile) return setSaveError('Upload your timetable PDF, or choose “Key it in” to type it.')
+    if (purpose === 'studies' && scheduleMode === 'manual' && scheduleText.trim().length < 3) return setSaveError('Please describe your schedule.')
     setSaving(true)
     setSavedMsg('')
     try {
@@ -79,6 +191,18 @@ export default function ProfileSection() {
         currency,
         monthlyBudgetMinor: Math.round((Number(monthlyBudgetMajor) || 0) * 100),
       })
+      const details = {
+        ...(personalDetails || {}),
+        name: displayName.trim(),
+        purpose,
+        program: purpose === 'studies' ? course.trim() : null,
+        schedule: purpose !== 'studies' ? null : scheduleMode === 'upload'
+          ? scheduleFile
+          : { mode: 'manual', text: scheduleText.trim() },
+        slides: slidesFile,
+      }
+      await studyApi.savePersonalDetails(userId, details)
+      setPersonalDetails(details)
       setSavedMsg('Saved')
       setTimeout(() => setSavedMsg(''), 3000)
     } finally {
@@ -106,10 +230,10 @@ export default function ProfileSection() {
   if (loading) return <div className="view-loading"><span className="spinner" /></div>
 
   return (
-    <section className="settings-section-panel">
+    <section className="settings-section-panel profile-settings-page">
       <header className="section-panel-header">
         <h2>Profile</h2>
-        <p className="section-panel-sub">Your account, academic profile, schedule preferences, and currency.</p>
+        <p className="section-panel-sub">Your account, studies, schedule and currency.</p>
       </header>
 
       <div className="settings-block account-block">
@@ -141,7 +265,7 @@ export default function ProfileSection() {
           {/* Identity below the circle */}
           <div className="profile-photo-identity">
             <span className="profile-username">{userName}</span>
-            <span className="profile-email">{user?.email || 'Local account'}</span>
+            <span className="profile-email">{user?.localOnly ? 'Guest account on this device' : user?.email || 'Local account'}</span>
             <span className="profile-badge">{accountType}</span>
           </div>
 
@@ -171,12 +295,25 @@ export default function ProfileSection() {
         </div>
       </div>
 
+      <ProfileActivity {...activity} />
+
       <form onSubmit={handleSave} className="settings-form">
         {/* Academic */}
-        <div className="settings-block">
-          <h3>Academic</h3>
+        <div className="settings-block profile-about-block">
+          <h3>About you</h3>
           <div className="form-group">
-            <label htmlFor="sp-course" className="form-label">Course or Subject</label>
+            <label htmlFor="sp-name" className="form-label">Name</label>
+            <input id="sp-name" className="form-input" value={displayName} onChange={event => setDisplayName(event.target.value)} placeholder="What should Grove call you?" />
+          </div>
+          <div className="form-group">
+            <label htmlFor="sp-purpose" className="form-label">Purpose</label>
+            <select id="sp-purpose" className="form-select" value={purpose} onChange={event => setPurpose(event.target.value)}>
+              <option value="studies">Studies</option>
+              <option value="project_management">Project management</option>
+            </select>
+          </div>
+          <div className="form-group">
+            <label htmlFor="sp-course" className="form-label">Program or subject</label>
             <input
               id="sp-course" className="form-input"
               value={course} onChange={e => setCourse(e.target.value)}
@@ -204,9 +341,56 @@ export default function ProfileSection() {
           </div>
         </div>
 
+        <div className="settings-block profile-schedule-block">
+          <h3>Schedule and conditions</h3>
+          <div className="profile-schedule-options" role="radiogroup" aria-label="How to add your schedule">
+            <button type="button" role="radio" aria-checked={scheduleMode === 'upload'} className={scheduleMode === 'upload' ? 'active' : ''} onClick={() => setScheduleMode('upload')}>Upload a PDF</button>
+            <button type="button" role="radio" aria-checked={scheduleMode === 'manual'} className={scheduleMode === 'manual' ? 'active' : ''} onClick={() => setScheduleMode('manual')}>Key it in</button>
+          </div>
+          {scheduleMode === 'upload' ? (
+            <div className="profile-schedule-upload">
+              <input ref={scheduleInputRef} type="file" accept="application/pdf,.pdf" hidden onChange={event => {
+                const file = event.target.files?.[0]
+                event.target.value = ''
+                if (file && file.type && file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
+                  setSaveError('Your schedule needs to be a PDF file.')
+                  return
+                }
+                if (file) {
+                  setSaveError('')
+                  setScheduleFile({ mode: 'upload', fileName: file.name, fileSize: file.size, fileType: file.type || 'application/pdf' })
+                }
+              }} />
+              <button type="button" onClick={() => scheduleInputRef.current?.click()}><Upload size={17} />{scheduleFile?.fileName || 'Choose a timetable PDF'}</button>
+              <span>Upload your timetable or lecture schedule as a PDF.</span>
+            </div>
+          ) : (
+            <div className="form-group">
+              <label htmlFor="sp-schedule" className="form-label">Describe your schedule</label>
+              <textarea id="sp-schedule" className="form-input profile-schedule-text" value={scheduleText} onChange={event => setScheduleText(event.target.value)} placeholder="e.g. Lectures Mon–Wed mornings, labs Thursday, exams in June…" rows={3} />
+            </div>
+          )}
+          <div className="profile-slides-upload">
+            <label htmlFor="sp-slides" className="form-label">Slides <span>(optional)</span></label>
+            <input id="sp-slides" ref={slidesInputRef} type="file" accept=".pdf,.ppt,.pptx,application/pdf,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation" hidden onChange={event => {
+              const file = event.target.files?.[0]
+              event.target.value = ''
+              if (file && !/\.(pdf|ppt|pptx)$/i.test(file.name)) {
+                setSaveError('Slides must be a PDF or PowerPoint file.')
+                return
+              }
+              if (file) {
+                setSaveError('')
+                setSlidesFile({ fileName: file.name, fileSize: file.size, fileType: file.type })
+              }
+            }} />
+            <button type="button" onClick={() => slidesInputRef.current?.click()}><Upload size={17} />{slidesFile?.fileName || 'Add slides, PDF or PowerPoint'}</button>
+          </div>
+        </div>
+
         {/* Schedule */}
-        <div className="settings-block">
-          <h3>Availability & Rhythm</h3>
+        <div className="settings-block profile-rhythm-block">
+          <h3>Study rhythm</h3>
           <div className="form-group">
             <span className="form-label">Study Days</span>
             <div className="days-picker">
@@ -281,6 +465,7 @@ export default function ProfileSection() {
             </span>
           )}
         </div>
+        {saveError && <p className="profile-save-error" role="alert">{saveError}</p>}
       </form>
 
       <div className="settings-block signout-block">

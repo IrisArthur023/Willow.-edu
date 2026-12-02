@@ -1,0 +1,659 @@
+/* ============================================================
+   Grove shared design system — scoped to .grove-ui
+   Applies to the sign-in, personal-details and settings screens.
+   Calendar and home styles use the same global theme tokens directly.
+   ============================================================ */
+
+.grove-ui {
+  /* Type */
+  --gu-font-hand: "Bradley Hand ITC", "Bradley Hand", "Segoe Print", "Comic Sans MS", cursive;
+  --gu-font-body: "Book Antiqua", "Palatino Linotype", Palatino, "URW Palladio L", Georgia, "Times New Roman", serif;
+  --gu-bg: var(--bg);
+  --gu-surface: var(--panel);
+  --gu-surface-sunk: var(--surface-sunk);
+  --gu-text: var(--text);
+  --gu-text-strong: var(--text-h);
+  --gu-muted: var(--muted);
+  --gu-sage: var(--sage);
+  --gu-line: var(--line);
+  --gu-line-strong: var(--border-2);
+  --gu-accent: var(--accent);
+  --gu-accent-text: var(--accent-text);
+  --gu-accent-hover: var(--accent-2);
+  --gu-accent-soft: var(--accent-subtle);
+  --gu-on-accent: var(--on-accent);
+  --gu-danger: var(--red);
+  --gu-focus: var(--accent);
+
+  font-family: var(--gu-font-body);
+  color: var(--gu-text);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* ---------- Layout primitives ---------- */
+.grove-ui *,
+.grove-ui *::before,
+.grove-ui *::after {
+  box-sizing: border-box;
+}
+
+.gu-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.gu-screen {
+  min-height: 100svh;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  padding: 32px 20px 56px;
+  background: var(--gu-bg);
+  color: var(--gu-text);
+}
+
+.gu-col {
+  width: 100%;
+  max-width: 460px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.gu-col--wide {
+  max-width: 560px;
+}
+
+.gu-details-col {
+  max-width: 600px;
+  gap: 24px;
+}
+
+/* ---------- Typography ---------- */
+.grove-ui h1,
+.grove-ui h2,
+.grove-ui h3,
+.gu-hand {
+  font-family: var(--gu-font-hand);
+  font-weight: 400;
+  color: var(--gu-text-strong);
+  letter-spacing: 0.2px;
+  line-height: 1.15;
+  margin: 0;
+}
+
+.gu-title {
+  font-family: var(--gu-font-hand);
+  font-size: clamp(2.1rem, 7vw, 3rem);
+  color: var(--gu-text-strong);
+  line-height: 1.08;
+}
+
+.gu-subtitle {
+  font-family: var(--gu-font-body);
+  font-size: 1.02rem;
+  color: var(--gu-muted);
+  line-height: 1.6;
+  margin: 0;
+}
+
+.gu-section-title {
+  font-family: var(--gu-font-hand);
+  font-size: 1.6rem;
+  color: var(--gu-text-strong);
+  margin: 0;
+}
+
+.gu-eyebrow {
+  font-family: var(--gu-font-body);
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gu-muted);
+  margin: 0;
+}
+
+/* ---------- Brand mark ---------- */
+.gu-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--gu-accent-text);
+}
+
+.gu-brand img {
+  display: block;
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+}
+
+/* ---------- Cards & dividers ---------- */
+.gu-card {
+  background: var(--gu-surface);
+  border: 1px solid var(--gu-line);
+  border-radius: 18px;
+  padding: 20px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.gu-divider {
+  height: 1px;
+  background: var(--gu-line);
+  border: 0;
+  margin: 0;
+}
+
+/* ---------- Form fields ---------- */
+.gu-field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.gu-label {
+  font-family: var(--gu-font-hand);
+  font-size: 1.12rem;
+  color: var(--gu-text);
+}
+
+.gu-label .gu-required {
+  color: var(--gu-danger);
+  margin-left: 3px;
+}
+
+.gu-input,
+.gu-select,
+.gu-textarea {
+  width: 100%;
+  font-family: var(--gu-font-body);
+  font-size: 1rem;
+  color: var(--gu-text-strong);
+  background: var(--gu-surface-sunk);
+  border: 1px solid var(--gu-line);
+  border-radius: 12px;
+  padding: 12px 14px;
+  min-height: 48px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+
+.gu-textarea {
+  min-height: 96px;
+  resize: vertical;
+  line-height: 1.55;
+}
+
+.gu-select {
+  appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, var(--gu-muted) 50%),
+    linear-gradient(135deg, var(--gu-muted) 50%, transparent 50%);
+  background-position: calc(100% - 20px) 50%, calc(100% - 15px) 50%;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+  padding-right: 40px;
+}
+
+.gu-input::placeholder,
+.gu-textarea::placeholder {
+  color: var(--gu-muted);
+  opacity: 0.8;
+}
+
+.gu-input:focus,
+.gu-select:focus,
+.gu-textarea:focus {
+  outline: none;
+  border-color: var(--gu-focus);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--gu-focus) 26%, transparent);
+}
+
+.gu-hint {
+  font-size: 0.82rem;
+  color: var(--gu-muted);
+  margin: 0;
+}
+
+.gu-hint-inline {
+  font-family: var(--gu-font-body);
+  font-size: 0.82rem;
+  font-weight: 400;
+  color: var(--gu-muted);
+}
+
+.gu-fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.gu-fieldset > legend.gu-label {
+  padding: 0;
+  margin-bottom: 2px;
+}
+
+.gu-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 0.88rem;
+  color: var(--gu-danger);
+  margin: 0;
+}
+
+.gu-error::before {
+  content: "!";
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1px solid currentColor;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 0.7rem;
+  line-height: 1;
+}
+
+/* ---------- Buttons ---------- */
+.gu-btn {
+  font-family: var(--gu-font-body);
+  font-size: 1rem;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  min-height: 48px;
+  padding: 12px 18px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.08s ease;
+}
+
+.gu-btn:active {
+  transform: translateY(1px);
+}
+
+.gu-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.gu-btn-primary {
+  background: var(--gu-accent);
+  color: var(--gu-on-accent);
+  border-color: var(--gu-accent);
+  font-weight: 600;
+}
+
+.gu-btn-primary:hover:not(:disabled) {
+  background: var(--gu-accent-hover);
+  border-color: var(--gu-accent-hover);
+}
+
+.gu-btn-outline {
+  background: transparent;
+  color: var(--gu-text-strong);
+  border-color: var(--gu-line-strong);
+}
+
+.gu-btn-outline:hover:not(:disabled) {
+  border-color: var(--gu-accent);
+  color: var(--gu-text-strong);
+}
+
+.gu-btn-block {
+  width: 100%;
+}
+
+/* ---------- Divider with label ---------- */
+.gu-or {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--gu-muted);
+  font-size: 0.86rem;
+}
+
+.gu-or::before,
+.gu-or::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--gu-line);
+}
+
+/* ---------- Inline switch ---------- */
+.gu-switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.gu-switch {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  width: 54px;
+  height: 30px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--gu-line-strong);
+  cursor: pointer;
+  padding: 0;
+  transition: background 0.16s ease;
+}
+
+.gu-switch[aria-checked="true"] {
+  background: var(--gu-accent);
+}
+
+.gu-switch::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #ffffff;
+  transition: transform 0.16s ease;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+}
+
+.gu-switch[aria-checked="true"]::after {
+  transform: translateX(24px);
+}
+
+/* ---------- Radio / choice pills ---------- */
+.gu-choice-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.gu-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--gu-line-strong);
+  background: transparent;
+  color: var(--gu-text);
+  font-family: var(--gu-font-body);
+  font-size: 0.95rem;
+  cursor: pointer;
+  min-height: 44px;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.gu-choice:hover {
+  border-color: var(--gu-accent);
+}
+
+.gu-choice[aria-checked="true"],
+.gu-choice.is-selected {
+  border-color: var(--gu-accent);
+  background: var(--gu-accent-soft);
+}
+
+.gu-dot {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  border: 1.5px solid var(--gu-line-strong);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.gu-choice[aria-checked="true"] .gu-dot,
+.gu-choice.is-selected .gu-dot {
+  border-color: var(--gu-accent);
+}
+
+.gu-choice[aria-checked="true"] .gu-dot::after,
+.gu-choice.is-selected .gu-dot::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--gu-accent);
+}
+
+/* ---------- File upload ---------- */
+.gu-file {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.gu-file-drop {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  text-align: center;
+  padding: 18px 16px;
+  border: 1.5px dashed var(--gu-line-strong);
+  border-radius: 14px;
+  color: var(--gu-muted);
+  font-size: 0.95rem;
+  cursor: pointer;
+  background: transparent;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+  min-height: 64px;
+}
+
+.gu-file-drop:hover,
+.gu-file-drop:focus-visible {
+  border-color: var(--gu-accent);
+  color: var(--gu-text-strong);
+  background: var(--gu-accent-soft);
+}
+
+.gu-file-name {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--gu-line);
+  border-radius: 12px;
+  background: var(--gu-surface-sunk);
+  font-size: 0.95rem;
+  color: var(--gu-text-strong);
+}
+
+.gu-file-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gu-file-name button {
+  background: none;
+  border: 0;
+  color: var(--gu-accent-text);
+  font-family: var(--gu-font-body);
+  font-size: 0.9rem;
+  text-decoration: underline;
+  cursor: pointer;
+  padding: 4px;
+}
+
+/* ---------- Word counter ---------- */
+.gu-counter {
+  font-size: 0.82rem;
+  color: var(--gu-muted);
+  align-self: flex-end;
+}
+
+.gu-counter.is-invalid {
+  color: var(--gu-danger);
+}
+
+/* ---------- Settings-specific bits ---------- */
+.gu-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.gu-row-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.gu-tracker-entry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--gu-line);
+  font-size: 0.98rem;
+}
+
+.gu-tracker-entry:last-child {
+  border-bottom: 0;
+}
+
+.gu-tracker-entry .gu-entry-meta {
+  color: var(--gu-muted);
+  font-size: 0.88rem;
+}
+
+.gu-empty {
+  color: var(--gu-muted);
+  font-size: 0.95rem;
+  margin: 0;
+}
+
+/* ---------- Focus visibility ---------- */
+.grove-ui :focus-visible,
+.grove-ui .gu-btn:focus-visible,
+.grove-ui .gu-switch:focus-visible,
+.grove-ui .gu-choice:focus-visible,
+.grove-ui .gu-file-drop:focus-visible {
+  outline: 2px solid var(--gu-focus);
+  outline-offset: 2px;
+  border-radius: 10px;
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 520px) {
+  .gu-screen {
+    padding: 22px 16px 40px;
+  }
+
+  .gu-card {
+    padding: 16px;
+    border-radius: 16px;
+  }
+}
+
+/* ---------- Auth screen ---------- */
+.gu-auth-col {
+  gap: 20px;
+}
+
+.gu-auth-head {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.gu-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.gu-google-btn {
+  justify-content: center;
+}
+
+.gu-auth-foot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 1rem;
+}
+
+.gu-auth-foot .gu-subtitle {
+  font-size: 1rem;
+}
+
+.gu-link {
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  font-family: var(--gu-font-body);
+  font-size: 1rem;
+  color: var(--gu-accent-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.gu-link:hover {
+  color: var(--gu-text-strong);
+}
+
+.gu-link:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.gu-link--muted {
+  display: block;
+  margin: 0 auto;
+  color: var(--gu-muted);
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+
+.gu-link--muted:hover {
+  color: var(--gu-text);
+}
+
+/* ---------- Reduced motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .grove-ui *,
+  .grove-ui *::before,
+  .grove-ui *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

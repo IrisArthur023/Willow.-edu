@@ -152,4 +152,10 @@ export const authApi = {
   signOut: () => authRequest('/logout', {}),
 }
 
+export const telegramApi = {
+  status: () => requestJson(`${AUTH_CONFIG}/telegram/status`),
+  createPairingCode: () => requestJson(`${AUTH_CONFIG}/telegram/pairing`, { method: 'POST' }),
+  sendTest: () => requestJson(`${AUTH_CONFIG}/telegram/test`, { method: 'POST' }),
+}
+
 export { backendContracts }

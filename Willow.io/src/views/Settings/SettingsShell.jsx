@@ -2,22 +2,18 @@ import React from 'react'
 import { Link, useLocation } from 'wouter'
 import {
   User,
-  MessageSquare,
-  Volume2,
-  Cpu,
-  CreditCard,
-  ShieldCheck,
-  Image,
+  BookOpen,
+  FolderOpen,
+  LifeBuoy,
+  MessageCircle,
 } from 'lucide-react'
 
 const SECTIONS = [
-  { id: 'profile',        label: 'Profile',             path: '/settings/profile',        Icon: User },
-  { id: 'notifications',  label: 'WhatsApp & Alerts',   path: '/settings/notifications',  Icon: MessageSquare },
-  { id: 'voice',          label: 'Voice',                path: '/settings/voice',          Icon: Volume2 },
-  { id: 'ai',             label: 'AI access',            path: '/settings/ai',             Icon: Cpu },
-  { id: 'billing',        label: 'Plan & billing',       path: '/settings/billing',        Icon: CreditCard },
-  { id: 'privacy',        label: 'Privacy & data',       path: '/settings/privacy',        Icon: ShieldCheck },
-  { id: 'photos',         label: 'Calendar photos',       path: '/settings/photos',         Icon: Image },
+  { id: 'profile',    label: 'Profile',          path: '/settings/profile',    Icon: User },
+  { id: 'tracker',    label: 'Study tracker',    path: '/settings/tracker',    Icon: BookOpen },
+  { id: 'telegram',   label: 'Telegram alerts',  path: '/settings/telegram',   Icon: MessageCircle },
+  { id: 'documents',  label: 'Documents',        path: '/settings/documents',  Icon: FolderOpen },
+  { id: 'support',    label: 'Contact support',  path: '/settings/support',    Icon: LifeBuoy },
 ]
 
 export default function SettingsShell({ children }) {

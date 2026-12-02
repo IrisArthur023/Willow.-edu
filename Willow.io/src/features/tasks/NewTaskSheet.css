@@ -1,0 +1,102 @@
+/* New task bottom sheet — rendered inside a .grove-ui scope. */
+
+.nts-root {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+}
+
+.nts-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(20, 20, 20, 0.45);
+  backdrop-filter: blur(2px);
+}
+
+.nts-sheet {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 480px;
+  max-height: calc(100svh - 48px);
+  overflow-y: auto;
+  background: var(--gu-surface, var(--panel));
+  border: 1px solid var(--gu-line);
+  border-bottom: 0;
+  border-radius: 22px 22px 0 0;
+  padding: 22px 20px 26px;
+  box-shadow: 0 -18px 48px rgba(0, 0, 0, 0.28);
+}
+
+.nts-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.nts-title {
+  font-size: 1.8rem;
+  line-height: 1.05;
+}
+
+.nts-close {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--gu-line);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--gu-sage, #8B968E);
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.nts-close:hover {
+  border-color: var(--gu-accent);
+  color: var(--gu-text-strong);
+}
+
+.nts-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.nts-time-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.nts-root .nts-sheet {
+  animation: nts-rise 0.22s ease-out;
+}
+
+@keyframes nts-rise {
+  from { transform: translate(-50%, 24px); opacity: 0; }
+  to   { transform: translate(-50%, 0);     opacity: 1; }
+}
+
+@media (min-width: 720px) {
+  .nts-sheet {
+    bottom: 24px;
+    border-bottom: 1px solid var(--gu-line);
+    border-radius: 22px;
+  }
+  @keyframes nts-rise {
+    from { transform: translate(-50%, 24px); opacity: 0; }
+    to   { transform: translate(-50%, 0);     opacity: 1; }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nts-sheet {
+    animation: none !important;
+  }
+}
+

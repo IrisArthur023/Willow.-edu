@@ -507,6 +507,92 @@ export const studyApi = {
     return updated
   },
 
+  // ── PERSONAL DETAILS ──
+  async getPersonalDetails(userId) {
+    try {
+      const res = await fetch(`${API_BASE}/personal-details`, { headers: getHeaders(userId) })
+      if (res.ok) {
+        const data = await res.json()
+        if (data.details) {
+          localStorage.setItem(getLocalKey(userId, 'personal_details'), JSON.stringify(data.details))
+          return data.details
+        }
+      }
+    } catch (_) {}
+    const raw = localStorage.getItem(getLocalKey(userId, 'personal_details'))
+    return raw ? JSON.parse(raw) : null
+  },
+
+  async savePersonalDetails(userId, details = {}) {
+    try {
+      const res = await fetch(`${API_BASE}/personal-details`, {
+        method: 'POST',
+        headers: getHeaders(userId),
+        body: JSON.stringify(details)
+      })
+      if (res.ok) {
+        const data = await res.json()
+        const saved = data.details || { ...details, userId }
+        localStorage.setItem(getLocalKey(userId, 'personal_details'), JSON.stringify(saved))
+        return saved
+      }
+    } catch (_) {}
+    const saved = { ...details, userId, updatedAt: new Date().toISOString() }
+    localStorage.setItem(getLocalKey(userId, 'personal_details'), JSON.stringify(saved))
+    return saved
+  },
+
+  // ── DOCUMENTS ──
+  async getDocuments(userId) {
+    try {
+      const res = await fetch(`${API_BASE}/documents`, { headers: getHeaders(userId) })
+      if (res.ok) {
+        const data = await res.json()
+        writeLocalList(userId, 'documents', data.documents || [])
+        return data.documents || []
+      }
+    } catch (_) {}
+    return readLocalList(userId, 'documents')
+  },
+
+  async addDocument(userId, docData = {}) {
+    try {
+      const res = await fetch(`${API_BASE}/documents`, {
+        method: 'POST',
+        headers: getHeaders(userId),
+        body: JSON.stringify(docData)
+      })
+      if (res.ok) {
+        const data = await res.json()
+        const docs = readLocalList(userId, 'documents').filter(d => d.id !== data.document.id)
+        writeLocalList(userId, 'documents', [data.document, ...docs])
+        return data.document
+      }
+    } catch (_) {}
+    const doc = {
+      id: `doc_${Date.now()}`,
+      userId,
+      name: docData.name || docData.fileName || 'Untitled',
+      fileName: docData.fileName || docData.name || '',
+      fileType: docData.fileType || '',
+      fileSize: docData.fileSize || 0,
+      createdAt: new Date().toISOString()
+    }
+    const docs = readLocalList(userId, 'documents').filter(d => d.id !== doc.id)
+    writeLocalList(userId, 'documents', [doc, ...docs])
+    return doc
+  },
+
+  async deleteDocument(userId, id) {
+    try {
+      await fetch(`${API_BASE}/documents/${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+        headers: getHeaders(userId)
+      })
+    } catch (_) {}
+    writeLocalList(userId, 'documents', readLocalList(userId, 'documents').filter(d => d.id !== id))
+  },
+
   // ── BUDGET ──
   async getBudget(userId) {
     try {

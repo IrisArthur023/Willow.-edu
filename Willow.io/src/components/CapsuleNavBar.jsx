@@ -7,7 +7,7 @@ import Avatar from './Avatar'
 import { GroveIcon } from './GroveLogo'
 import {
   Settings,
-  User,
+  LifeBuoy,
   LogOut,
   Download,
   ChevronDown,
@@ -15,8 +15,6 @@ import {
   Moon,
   House,
   CalendarDays,
-  BriefcaseBusiness,
-  Timer,
 } from 'lucide-react'
 
 export default function CapsuleNavBar() {
@@ -43,8 +41,6 @@ export default function CapsuleNavBar() {
   const navLinks = [
     { href: '/', label: 'Planner', Icon: House },
     { href: '/calendar', label: 'Calendar', Icon: CalendarDays },
-    { href: '/career', label: 'Career', Icon: BriefcaseBusiness },
-    { href: '/focus', label: 'Focus', Icon: Timer },
     { href: '/settings/profile', label: 'Settings', Icon: Settings },
   ]
 
@@ -157,13 +153,13 @@ export default function CapsuleNavBar() {
                 <span>Profile & preferences</span>
               </Link>
               <Link
-                href="/settings/voice"
+                href="/settings/support"
                 className="menu-item"
                 role="menuitem"
                 onClick={() => setMenuOpen(false)}
               >
-                <User size={15} />
-                <span>Voice settings</span>
+                <LifeBuoy size={15} />
+                <span>Contact support</span>
               </Link>
               <button
                 type="button"
