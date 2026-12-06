@@ -1,4 +1,5 @@
 import { Router } from 'express'
+import { rateLimit } from 'express-rate-limit'
 import { randomBytes } from 'node:crypto'
 import { db } from '../db.js'
 import { buildGoogleAuthorizationUrl, exchangeGoogleCode, getGoogleOAuthConfig, verifyGoogleIdToken } from '../googleOAuth.js'
@@ -12,6 +13,9 @@ import {
 } from '../auth.js'
 
 const router = Router()
+const loginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: 'draft-8', legacyHeaders: false })
+const registerLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 5, standardHeaders: 'draft-8', legacyHeaders: false })
+const guestLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: 'draft-8', legacyHeaders: false })
 const pendingGoogleLogins = new Map()
 const googleSignInRedirect = () => {
   const cfg = getGoogleOAuthConfig()
@@ -25,11 +29,11 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 /**
  * POST /api/auth/register
  * POST /api/auth/signup
- * Body: { email, password, name? | username? }
+ * Body: { email, password, name? | username?, accountPurpose }
  */
 async function handleRegister(req, res) {
   try {
-    const { email, password, name, username } = req.body || {}
+    const { email, password, name, username, accountPurpose } = req.body || {}
 
     if (!email || !EMAIL_REGEX.test(email.trim())) {
       return res.status(400).json({
@@ -38,10 +42,17 @@ async function handleRegister(req, res) {
       })
     }
 
-    if (!password || typeof password !== 'string' || password.length < 6) {
+    if (!password || typeof password !== 'string' || password.length < 12 || Buffer.byteLength(password, 'utf8') > 72) {
       return res.status(400).json({
         error: 'ValidationError',
-        message: 'Password must be at least 6 characters long.'
+        message: 'Password must be at least 12 characters and no more than 72 UTF-8 bytes.'
+      })
+    }
+
+    if (!['study_tracking', 'project_management'].includes(accountPurpose)) {
+      return res.status(400).json({
+        error: 'ValidationError',
+        message: 'Choose study tracking or project management.'
       })
     }
 
@@ -57,7 +68,8 @@ async function handleRegister(req, res) {
     const newUser = db.createUser({
       email,
       passwordHash,
-      name: name ?? username
+      name: name ?? username,
+      accountPurpose
     })
 
     const token = generateToken({
@@ -75,6 +87,7 @@ async function handleRegister(req, res) {
         id: newUser.id,
         email: newUser.email,
         name: newUser.name,
+        accountPurpose: newUser.accountPurpose,
         createdAt: newUser.createdAt
       }
     })
@@ -87,13 +100,13 @@ async function handleRegister(req, res) {
   }
 }
 
-router.post('/register', handleRegister)
-router.post('/signup', handleRegister)
+router.post('/register', registerLimiter, handleRegister)
+router.post('/signup', registerLimiter, handleRegister)
 
 /**
  * POST /api/auth/guest
  */
-router.post('/guest', (req, res) => {
+router.post('/guest', guestLimiter, (req, res) => {
   try {
     const user = db.createGuestUser()
     const token = generateToken({ id: user.id, email: user.email, name: user.name })
@@ -107,6 +120,7 @@ router.post('/guest', (req, res) => {
         id: user.id,
         email: user.email,
         name: user.name,
+        accountPurpose: user.accountPurpose,
         createdAt: user.createdAt
       }
     })
@@ -151,6 +165,7 @@ router.post('/google', async (req, res) => {
         id: user.id,
         email: user.email,
         name: user.name,
+        accountPurpose: user.accountPurpose,
         createdAt: user.createdAt
       }
     })
@@ -167,7 +182,7 @@ router.post('/google', async (req, res) => {
  * POST /api/auth/login
  * Body: { email, password }
  */
-router.post('/login', async (req, res) => {
+router.post('/login', loginLimiter, async (req, res) => {
   try {
     const { email, password } = req.body || {}
 
@@ -209,6 +224,7 @@ router.post('/login', async (req, res) => {
         id: user.id,
         email: user.email,
         name: user.name,
+        accountPurpose: user.accountPurpose,
         createdAt: user.createdAt
       }
     })
@@ -241,6 +257,7 @@ router.get('/me', requireAuth, (req, res) => {
         id: user.id,
         email: user.email,
         name: user.name,
+        accountPurpose: user.accountPurpose,
         createdAt: user.createdAt
       }
     })

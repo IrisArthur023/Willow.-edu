@@ -244,7 +244,7 @@ export default function HomeView() {
       </button>
 
       <form className="ha-ask" onSubmit={handleAsk} role="search">
-        <label className="gu-visually-hidden" htmlFor="ha-ask-input">Ask Willow or explore a study topic</label>
+        <label className="gu-visually-hidden" htmlFor="ha-ask-input">Ask Claude or explore a study topic</label>
         <Search size={17} aria-hidden="true" className="ha-ask-icon" />
         <input
           id="ha-ask-input"

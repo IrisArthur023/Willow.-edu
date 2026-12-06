@@ -1,10 +1,94 @@
 import fs from 'node:fs'
 import path from 'node:path'
+import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
 const DATA_DIR = path.resolve(__dirname, '../data')
+
+function parse32ByteKey(encoded, envName) {
+  const key = Buffer.from(encoded || '', 'base64url')
+  if (key.length !== 32) {
+    throw new Error(`${envName} must be a base64url-encoded 32-byte key.`)
+  }
+  return key
+}
+
+function calendarTokenKey() {
+  return parse32ByteKey(process.env.GOOGLE_TOKEN_ENCRYPTION_KEY, 'GOOGLE_TOKEN_ENCRYPTION_KEY')
+}
+
+function notionTokenKey() {
+  if (process.env.NOTION_TOKEN_ENCRYPTION_KEY) {
+    return parse32ByteKey(process.env.NOTION_TOKEN_ENCRYPTION_KEY, 'NOTION_TOKEN_ENCRYPTION_KEY')
+  }
+  return parse32ByteKey(process.env.GOOGLE_TOKEN_ENCRYPTION_KEY, 'NOTION_TOKEN_ENCRYPTION_KEY or GOOGLE_TOKEN_ENCRYPTION_KEY')
+}
+
+export function assertCalendarTokenEncryptionKey() {
+  calendarTokenKey()
+}
+
+function migrateEncryptedStore(storeHandle, keyFn) {
+  const store = storeHandle.read()
+  let changed = false
+  for (const [userId, connection] of Object.entries(store)) {
+    if (!connection?.connected) continue
+    const encrypted = encryptConnectionTokens(connection, keyFn())
+    if (encrypted.changed) {
+      store[userId] = encrypted.connection
+      changed = true
+    }
+  }
+  if (changed) storeHandle.write(store)
+}
+
+export function migrateCalendarTokensAtRest() {
+  migrateEncryptedStore(calendarStore, calendarTokenKey)
+}
+
+export function migrateNotionTokensAtRest() {
+  const store = notionStore.read()
+  if (Object.keys(store).length === 0) return
+  migrateEncryptedStore(notionStore, notionTokenKey)
+}
+
+function encryptToken(token, key) {
+  if (!token) return null
+  const iv = randomBytes(12)
+  const cipher = createCipheriv('aes-256-gcm', key, iv)
+  const ciphertext = Buffer.concat([cipher.update(token, 'utf8'), cipher.final()])
+  return `enc:v1:${iv.toString('base64url')}:${cipher.getAuthTag().toString('base64url')}:${ciphertext.toString('base64url')}`
+}
+
+function decryptToken(token, key) {
+  if (!token || !token.startsWith('enc:v1:')) return token || null
+  const [, , ivText, tagText, ciphertextText] = token.split(':')
+  const decipher = createDecipheriv('aes-256-gcm', key, Buffer.from(ivText, 'base64url'))
+  decipher.setAuthTag(Buffer.from(tagText, 'base64url'))
+  return Buffer.concat([
+    decipher.update(Buffer.from(ciphertextText, 'base64url')),
+    decipher.final(),
+  ]).toString('utf8')
+}
+
+function encryptConnectionTokens(connection, key) {
+  let changed = false
+  const encrypted = { ...connection }
+  for (const field of ['accessToken', 'refreshToken']) {
+    const token = encrypted[field]
+    if (token && !token.startsWith('enc:v1:')) {
+      encrypted[field] = encryptToken(token, key)
+      changed = true
+    }
+  }
+  return { connection: encrypted, changed }
+}
+
+const encryptCalendarToken = (token) => encryptToken(token, calendarTokenKey())
+const decryptCalendarToken = (token) => decryptToken(token, calendarTokenKey())
+const encryptCalendarConnectionTokens = (connection) => encryptConnectionTokens(connection, calendarTokenKey())
 
 if (!fs.existsSync(DATA_DIR)) {
   fs.mkdirSync(DATA_DIR, { recursive: true })
@@ -51,12 +135,15 @@ const budgetsStore = getStore('budgets.json', {})
 const sessionsStore = getStore('study_sessions.json', [])
 const expensesStore = getStore('expenses.json', [])
 const calendarStore = getStore('calendar_tokens.json', {})
+const notionStore = getStore('notion_tokens.json', {})
+const inflightNotionRefreshes = new Map()
 const podsStore = getStore('pods.json', [])
 const podMembersStore = getStore('pod_members.json', [])
 const podSessionsStore = getStore('pod_sessions.json', [])
 const podAttendanceStore = getStore('pod_attendance.json', [])
 const voiceSettingsStore = getStore('voice_settings.json', {})
 const notesStore = getStore('notes.json', [])
+const documentsStore = getStore('documents.json', [])
 const researchStore = getStore('research.json', [])
 const eventsStore = getStore('calendar_events.json', [])
 const tasksStore = getStore('tasks.json', [])
@@ -116,12 +203,13 @@ export const db = {
     return usersStore.read().find(user => user.telegramChatId === target) || null
   },
 
-  createUser({ email, passwordHash, name }) {
+  createUser({ email, passwordHash, name, accountPurpose }) {
     const users = usersStore.read()
     const newUser = {
       id: `usr_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`,
       email: email.trim().toLowerCase(),
       name: name?.trim() || email.split('@')[0],
+      accountPurpose,
       passwordHash,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString()
@@ -434,8 +522,8 @@ export const db = {
     const existing = store[userId] || {}
     store[userId] = {
       connected: true,
-      accessToken,
-      refreshToken: refreshToken || existing.refreshToken || null,
+      accessToken: encryptCalendarToken(accessToken),
+      refreshToken: encryptCalendarToken(refreshToken || decryptCalendarToken(existing.refreshToken)),
       expiry,
       connectedAt: existing.connectedAt || new Date().toISOString(),
       lastSync: new Date().toISOString()
@@ -449,10 +537,19 @@ export const db = {
     const store = calendarStore.read()
     const conn = store[userId]
     if (!conn || !conn.connected) return null
-    if (conn.expiry && conn.expiry > Date.now() + 60000 && conn.accessToken) {
-      return conn.accessToken
+    const accessToken = decryptCalendarToken(conn.accessToken)
+    const refreshToken = decryptCalendarToken(conn.refreshToken)
+    const encryptedTokens = encryptCalendarConnectionTokens(conn)
+    if (encryptedTokens.changed) {
+      conn.accessToken = encryptedTokens.connection.accessToken
+      conn.refreshToken = encryptedTokens.connection.refreshToken
+      store[userId] = encryptedTokens.connection
+      calendarStore.write(store)
     }
-    if (!conn.refreshToken) return conn.accessToken || null
+    if (conn.expiry && conn.expiry > Date.now() + 60000 && conn.accessToken) {
+      return accessToken
+    }
+    if (!refreshToken) return accessToken
     try {
       const { getGoogleOAuthConfig } = await import('./googleOAuth.js')
       const { clientId, clientSecret, tokenUri } = getGoogleOAuthConfig()
@@ -462,23 +559,23 @@ export const db = {
         body: new URLSearchParams({
           client_id: clientId,
           client_secret: clientSecret,
-          refresh_token: conn.refreshToken,
+          refresh_token: refreshToken,
           grant_type: 'refresh_token',
         })
       })
       const data = await res.json()
       if (data.access_token) {
-        conn.accessToken = data.access_token
+        conn.accessToken = encryptCalendarToken(data.access_token)
         conn.expiry = Date.now() + (Number(data.expires_in) || 3600) * 1000
         conn.lastSync = new Date().toISOString()
         store[userId] = conn
         calendarStore.write(store)
-        return conn.accessToken
+        return data.access_token
       }
     } catch (err) {
       console.error('Failed refreshing Google Calendar token:', err)
     }
-    return conn.accessToken || null
+    return accessToken
   },
 
   disconnectCalendar(userId) {
@@ -486,6 +583,154 @@ export const db = {
     const store = calendarStore.read()
     delete store[userId]
     calendarStore.write(store)
+    return { connected: false }
+  },
+
+  // Notion Public OAuth Connection (encrypted per-user tokens + refresh token rotation)
+  getNotionConnection(userId) {
+    if (!userId) return { connected: false }
+    const store = notionStore.read()
+    const conn = store[userId]
+    if (!conn || !conn.connected) {
+      return { connected: false }
+    }
+    return {
+      connected: true,
+      workspaceId: conn.workspaceId || null,
+      workspaceName: conn.workspaceName || null,
+      workspaceIcon: conn.workspaceIcon || null,
+      botId: conn.botId || null,
+      ownerName: conn.ownerName || null,
+      ownerEmail: conn.ownerEmail || null,
+      hasRefreshToken: Boolean(conn.refreshToken),
+      expiresAt: conn.expiresAt || null,
+      needsReauth: Boolean(conn.needsReauth),
+      connectedAt: conn.connectedAt,
+      lastSync: conn.lastSync || null,
+    }
+  },
+
+  saveNotionConnection(userId, tokenPayload = {}) {
+    if (!userId) return null
+    const key = notionTokenKey()
+    const store = notionStore.read()
+    const existing = store[userId] || {}
+    const existingRefreshToken = existing.refreshToken ? decryptToken(existing.refreshToken, key) : null
+    const nextRefreshToken = tokenPayload.refresh_token || existingRefreshToken || null
+    const expiresInSeconds = Number(tokenPayload.expires_in)
+    const expiresAt = Number.isFinite(expiresInSeconds) && expiresInSeconds > 0
+      ? Date.now() + expiresInSeconds * 1000
+      : null
+
+    const ownerUser = tokenPayload.owner?.user || {}
+    store[userId] = {
+      connected: true,
+      accessToken: encryptToken(tokenPayload.access_token, key),
+      refreshToken: encryptToken(nextRefreshToken, key),
+      expiresAt,
+      workspaceId: tokenPayload.workspace_id || existing.workspaceId || null,
+      workspaceName: tokenPayload.workspace_name || existing.workspaceName || null,
+      workspaceIcon: tokenPayload.workspace_icon ?? existing.workspaceIcon ?? null,
+      botId: tokenPayload.bot_id || existing.botId || null,
+      ownerName: ownerUser.name || existing.ownerName || null,
+      ownerEmail: ownerUser.person?.email || existing.ownerEmail || null,
+      needsReauth: false,
+      connectedAt: existing.connectedAt || new Date().toISOString(),
+      lastSync: new Date().toISOString(),
+    }
+    notionStore.write(store)
+    return this.getNotionConnection(userId)
+  },
+
+  async getValidNotionAccessToken(userId, { forceRefresh = false } = {}) {
+    if (!userId) return null
+    const key = notionTokenKey()
+    const store = notionStore.read()
+    const conn = store[userId]
+    if (!conn || !conn.connected) return null
+
+    const encrypted = encryptConnectionTokens(conn, key)
+    if (encrypted.changed) {
+      store[userId] = encrypted.connection
+      notionStore.write(store)
+    }
+
+    const accessToken = decryptToken(store[userId].accessToken, key)
+    const refreshToken = decryptToken(store[userId].refreshToken, key)
+    const isExpiring = Boolean(conn.expiresAt && conn.expiresAt <= Date.now() + 60000)
+
+    if (!forceRefresh && accessToken && !isExpiring) {
+      return accessToken
+    }
+
+    if (!refreshToken) {
+      if (forceRefresh) {
+        const err = new Error('Notion connection requires re-authorization.')
+        err.code = 'NOTION_REAUTH_REQUIRED'
+        err.status = 401
+        throw err
+      }
+      return accessToken
+    }
+
+    // Serialize refreshes per user so Notion refresh-token rotation cannot race.
+    if (inflightNotionRefreshes.has(userId)) {
+      return inflightNotionRefreshes.get(userId)
+    }
+
+    const refreshPromise = (async () => {
+      try {
+        const { refreshNotionToken } = await import('./notionOAuth.js')
+        const refreshed = await refreshNotionToken(refreshToken)
+        this.saveNotionConnection(userId, refreshed)
+        return refreshed.access_token
+      } catch (err) {
+        if (err.oauthError === 'invalid_grant' || err.status === 400 || err.status === 401) {
+          const currentStore = notionStore.read()
+          if (currentStore[userId]) {
+            currentStore[userId].needsReauth = true
+            notionStore.write(currentStore)
+          }
+          const reauthErr = new Error('Notion authorization expired or was revoked. Please reconnect Notion.')
+          reauthErr.code = 'NOTION_REAUTH_REQUIRED'
+          reauthErr.status = 401
+          throw reauthErr
+        }
+        throw err
+      } finally {
+        inflightNotionRefreshes.delete(userId)
+      }
+    })()
+
+    inflightNotionRefreshes.set(userId, refreshPromise)
+    return refreshPromise
+  },
+
+  async withNotionAccessToken(userId, fn) {
+    const token = await this.getValidNotionAccessToken(userId)
+    if (!token) {
+      const err = new Error('Notion workspace is not connected.')
+      err.code = 'NOTION_NOT_CONNECTED'
+      err.status = 401
+      throw err
+    }
+
+    try {
+      return await fn(token)
+    } catch (err) {
+      if (err.status === 401) {
+        const freshToken = await this.getValidNotionAccessToken(userId, { forceRefresh: true })
+        return fn(freshToken)
+      }
+      throw err
+    }
+  },
+
+  disconnectNotion(userId) {
+    if (!userId) return
+    const store = notionStore.read()
+    delete store[userId]
+    notionStore.write(store)
     return { connected: false }
   },
 
@@ -767,6 +1012,38 @@ export const db = {
     return filtered.length !== notes.length
   },
 
+  listDocuments(userId) {
+    return documentsStore.read()
+      .filter(doc => doc.userId === userId)
+      .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')))
+  },
+
+  createDocument(userId, data = {}) {
+    const documents = documentsStore.read()
+    const now = new Date().toISOString()
+    const doc = {
+      id: `doc_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+      userId,
+      name: String(data.name || data.fileName || 'Untitled').trim().slice(0, 180),
+      fileName: String(data.fileName || data.name || 'Untitled').trim().slice(0, 240),
+      fileType: String(data.fileType || '').slice(0, 120),
+      fileSize: Math.max(0, Number(data.fileSize) || 0),
+      textPreview: typeof data.textPreview === 'string' ? data.textPreview.slice(0, 65536) : null,
+      createdAt: now,
+      updatedAt: now,
+    }
+    documents.unshift(doc)
+    documentsStore.write(documents)
+    return doc
+  },
+
+  deleteDocument(userId, id) {
+    const documents = documentsStore.read()
+    const filtered = documents.filter(doc => !(doc.userId === userId && doc.id === id))
+    documentsStore.write(filtered)
+    return filtered.length !== documents.length
+  },
+
   listResearch(userId) {
     return researchStore.read().filter(item => item.userId === userId)
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
@@ -941,8 +1218,10 @@ export const db = {
       studySessions: this.getStudySessions(userId),
       expenses: this.getExpenses(userId),
       calendarConnection: this.getCalendarConnection(userId),
+      notionConnection: this.getNotionConnection(userId),
       voiceSettings: this.getVoiceSettings(userId),
       notes: this.listNotes(userId),
+      documents: this.listDocuments(userId),
       researchHistory: this.listResearch(userId),
       calendarEvents: this.listCalendarEvents(userId),
       tasks: this.listTasks(userId)
@@ -968,8 +1247,9 @@ export const db = {
     const expenses = expensesStore.read().filter(e => e.userId !== userId)
     expensesStore.write(expenses)
 
-    // 5. Delete calendar
+    // 5. Delete calendar & Notion connections
     this.disconnectCalendar(userId)
+    this.disconnectNotion(userId)
 
     // 6. Delete voice
     const voice = voiceSettingsStore.read()
@@ -977,6 +1257,7 @@ export const db = {
     voiceSettingsStore.write(voice)
 
     notesStore.write(notesStore.read().filter(note => note.userId !== userId))
+    documentsStore.write(documentsStore.read().filter(doc => doc.userId !== userId))
     researchStore.write(researchStore.read().filter(item => item.userId !== userId))
     eventsStore.write(eventsStore.read().filter(event => event.userId !== userId))
     tasksStore.write(tasksStore.read().filter(task => task.userId !== userId))

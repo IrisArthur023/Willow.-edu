@@ -1,12 +1,12 @@
-import { apiFetch, authHeaders } from './api'
+import { apiFetch, authHeaders, getSessionUserId } from './api'
 
 const API_BASE = import.meta.env.VITE_STUDY_API_URL || 'http://localhost:5000/api/study'
 const ED_RESEARCH_API = import.meta.env.VITE_ED_RESEARCH_API_URL || '/ed-api'
 // Keep every service request on the authenticated session.
 const fetch = apiFetch
 
-function getHeaders(userId) {
-  return { 'Content-Type': 'application/json', ...authHeaders(userId) }
+function getHeaders() {
+  return { 'Content-Type': 'application/json', ...authHeaders() }
 }
 
 // Fallback localStorage keys for resilience
@@ -243,7 +243,7 @@ export const studyApi = {
   },
 
   async getNotes(userId, params = {}) {
-    const uid = typeof userId === 'string' ? userId : (auth?.currentUser?.uid || '')
+    const uid = typeof userId === 'string' ? userId : (getSessionUserId() || '')
     const opts = typeof userId === 'object' && userId !== null ? userId : params
     const query = new URLSearchParams()
     if (opts.courseId || opts.course_id) query.set('course_id', opts.courseId || opts.course_id)
@@ -290,7 +290,7 @@ export const studyApi = {
   },
 
   async getNote(userId, id) {
-    const uid = typeof userId === 'string' ? userId : (auth?.currentUser?.uid || '')
+    const uid = typeof userId === 'string' ? userId : (getSessionUserId() || '')
     const noteId = typeof userId === 'string' ? id : userId
     try {
       const res = await apiFetch(`${API_BASE}/notes/${encodeURIComponent(noteId)}`, { headers: getHeaders(uid) })
@@ -307,7 +307,7 @@ export const studyApi = {
   },
 
   async createNote(userId, noteData = {}) {
-    const uid = typeof userId === 'string' ? userId : (auth?.currentUser?.uid || '')
+    const uid = typeof userId === 'string' ? userId : (getSessionUserId() || '')
     const payload = typeof userId === 'object' && userId !== null ? userId : noteData
     try {
       const res = await apiFetch(`${API_BASE}/notes`, {
@@ -353,7 +353,7 @@ export const studyApi = {
   },
 
   async updateNote(userId, id, patch = {}) {
-    const uid = typeof userId === 'string' ? userId : (auth?.currentUser?.uid || '')
+    const uid = typeof userId === 'string' ? userId : (getSessionUserId() || '')
     const noteId = typeof userId === 'string' ? id : userId
     const payload = typeof userId === 'string' ? patch : id
     try {
@@ -386,7 +386,7 @@ export const studyApi = {
   },
 
   async deleteNote(userId, id) {
-    const uid = typeof userId === 'string' ? userId : (auth?.currentUser?.uid || '')
+    const uid = typeof userId === 'string' ? userId : (getSessionUserId() || '')
     const noteId = typeof userId === 'string' ? id : userId
     try {
       const res = await apiFetch(`${API_BASE}/notes/${encodeURIComponent(noteId)}`, {
@@ -407,7 +407,7 @@ export const studyApi = {
   },
 
   async restoreNote(userId, id) {
-    const uid = typeof userId === 'string' ? userId : (auth?.currentUser?.uid || '')
+    const uid = typeof userId === 'string' ? userId : (getSessionUserId() || '')
     const noteId = typeof userId === 'string' ? id : userId
     try {
       const res = await apiFetch(`${API_BASE}/notes/${encodeURIComponent(noteId)}/restore`, {
@@ -434,7 +434,7 @@ export const studyApi = {
   },
 
   async permanentDeleteNote(userId, id) {
-    const uid = typeof userId === 'string' ? userId : (auth?.currentUser?.uid || '')
+    const uid = typeof userId === 'string' ? userId : (getSessionUserId() || '')
     const noteId = typeof userId === 'string' ? id : userId
     try {
       const res = await apiFetch(`${API_BASE}/notes/${encodeURIComponent(noteId)}/permanent`, {
@@ -555,6 +555,14 @@ export const studyApi = {
     return readLocalList(userId, 'documents')
   },
 
+  // Read-only accessor for displaying the user's documents in the separate Notes window.
+  async getReadOnlyDocuments(userId) {
+    const docs = await this.getDocuments(userId)
+    return Object.freeze(
+      (docs || []).map(doc => Object.freeze({ ...doc }))
+    )
+  },
+
   async addDocument(userId, docData = {}) {
     try {
       const res = await fetch(`${API_BASE}/documents`, {
@@ -576,6 +584,7 @@ export const studyApi = {
       fileName: docData.fileName || docData.name || '',
       fileType: docData.fileType || '',
       fileSize: docData.fileSize || 0,
+      textPreview: typeof docData.textPreview === 'string' ? docData.textPreview.slice(0, 65536) : null,
       createdAt: new Date().toISOString()
     }
     const docs = readLocalList(userId, 'documents').filter(d => d.id !== doc.id)
@@ -852,7 +861,7 @@ export const studyApi = {
   },
 
   async connectCalendar(userId, returnTo = null) {
-    const uid = userId || auth?.currentUser?.uid
+    const uid = userId || getSessionUserId()
     const body = { userId: uid }
     if (returnTo) body.returnTo = returnTo
     const res = await fetch(`${API_BASE}/calendar/connect`, {
@@ -1170,135 +1179,4 @@ export const studyApi = {
       }
     }
   },
-
-  // ── Notes ──────────────────────────────────────────────────────────────────
-  // GET  /notes?q=…&trash=0|1
-  async getNotes(userId, opts = {}) {
-    const params = new URLSearchParams()
-    if (opts.q)     params.set('q', opts.q)
-    if (opts.trash) params.set('trash', '1')
-    const qs = params.toString()
-    try {
-      const res = await fetch(`${API_BASE}/notes${qs ? '?' + qs : ''}`, { headers: getHeaders(userId) })
-      if (res.ok) {
-        const data = await res.json()
-        const list = data.notes || data || []
-        if (!opts.q && !opts.trash) writeLocalList(userId, 'notes', list)
-        return list
-      }
-    } catch (_) {}
-    // Offline fallback — filter locally
-    let local = readLocalList(userId, 'notes')
-    if (opts.trash) local = local.filter(n => Boolean(n.deletedAt || n.deleted_at))
-    else            local = local.filter(n => !n.deletedAt && !n.deleted_at)
-    if (opts.q) {
-      const q = opts.q.toLowerCase()
-      local = local.filter(n =>
-        (n.title || '').toLowerCase().includes(q) ||
-        (n.body  || '').toLowerCase().includes(q)
-      )
-    }
-    return local
-  },
-
-  // POST /notes
-  async createNote(userId, noteData = {}) {
-    const body = noteData.body || ''
-    const title = noteTitleFromBody(body)
-    const snippet = body.slice(0, 160).replace(/\n/g, ' ')
-    const now = new Date().toISOString()
-    try {
-      const res = await fetch(`${API_BASE}/notes`, {
-        method: 'POST',
-        headers: getHeaders(userId),
-        body: JSON.stringify({ ...noteData, title }),
-      })
-      if (res.ok) {
-        const data = await res.json()
-        const created = data.note || data
-        const local = readLocalList(userId, 'notes')
-        writeLocalList(userId, 'notes', [created, ...local])
-        return created
-      }
-    } catch (_) {}
-    // Offline — create locally
-    const newNote = {
-      id: `local_${Date.now()}`, title, snippet, body, pinned: Boolean(noteData.pinned),
-      updatedAt: now, created_at: now,
-      courseId: noteData.courseId || null, sessionId: noteData.sessionId || null,
-    }
-    const local = readLocalList(userId, 'notes')
-    writeLocalList(userId, 'notes', [newNote, ...local])
-    return newNote
-  },
-
-  // PATCH /notes/:id
-  async updateNote(userId, noteId, patch = {}) {
-    if (patch.body !== undefined) {
-      patch.title   = noteTitleFromBody(patch.body)
-      patch.snippet = patch.body.slice(0, 160).replace(/\n/g, ' ')
-    }
-    patch.updatedAt = new Date().toISOString()
-    const local = readLocalList(userId, 'notes')
-    writeLocalList(userId, 'notes', local.map(n => n.id === noteId ? { ...n, ...patch } : n))
-    try {
-      const res = await fetch(`${API_BASE}/notes/${noteId}`, {
-        method: 'PATCH',
-        headers: getHeaders(userId),
-        body: JSON.stringify(patch),
-      })
-      if (res.ok) {
-        const data = await res.json()
-        return data.note || data
-      }
-    } catch (_) {}
-    return { id: noteId, ...patch }
-  },
-
-  // DELETE /notes/:id  (soft-delete / move to trash)
-  async deleteNote(userId, noteId) {
-    const now = new Date().toISOString()
-    const local = readLocalList(userId, 'notes')
-    writeLocalList(userId, 'notes', local.map(n => n.id === noteId ? { ...n, deletedAt: now } : n))
-    try {
-      const res = await fetch(`${API_BASE}/notes/${noteId}`, {
-        method: 'DELETE',
-        headers: getHeaders(userId),
-      })
-      return res.ok
-    } catch (_) { return false }
-  },
-
-  // POST /notes/:id/restore
-  async restoreNote(userId, noteId) {
-    const local = readLocalList(userId, 'notes')
-    writeLocalList(userId, 'notes', local.map(n =>
-      n.id === noteId ? { ...n, deletedAt: undefined, deleted_at: undefined } : n
-    ))
-    try {
-      const res = await fetch(`${API_BASE}/notes/${noteId}/restore`, {
-        method: 'POST',
-        headers: getHeaders(userId),
-      })
-      if (res.ok) {
-        const data = await res.json()
-        return data.note || data
-      }
-    } catch (_) {}
-    return local.find(n => n.id === noteId) || null
-  },
-
-  // DELETE /notes/:id/permanent
-  async permanentDeleteNote(userId, noteId) {
-    const local = readLocalList(userId, 'notes')
-    writeLocalList(userId, 'notes', local.filter(n => n.id !== noteId))
-    try {
-      const res = await fetch(`${API_BASE}/notes/${noteId}/permanent`, {
-        method: 'DELETE',
-        headers: getHeaders(userId),
-      })
-      return res.ok
-    } catch (_) { return false }
-  },
 }
-

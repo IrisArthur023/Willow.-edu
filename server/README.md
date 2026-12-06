@@ -32,11 +32,21 @@ The server will start at:
 
 ```env
 PORT=5000
-JWT_SECRET=your_custom_secret_key
+# Generate with: node -e "console.log(require('node:crypto').randomBytes(48).toString('base64url'))"
+JWT_SECRET=replace_with_a_random_64_character_secret
 JWT_EXPIRES_IN=7d
+GOOGLE_TOKEN_ENCRYPTION_KEY=replace_with_a_random_32_byte_base64url_key
 TELEGRAM_BOT_TOKEN=your_rotated_bot_token
 TELEGRAM_WEBHOOK_SECRET=your_random_secret_at_least_32_chars
 ```
+
+`JWT_SECRET` must be set to a random value at least 32 characters long or the server will refuse to start. Generate a separate 32-byte base64url `GOOGLE_TOKEN_ENCRYPTION_KEY`; Google Calendar tokens are encrypted with AES-256-GCM before they are written to the JSON store. Keep both values in the deployment's secret manager and back up the encryption key securely; losing it makes stored Calendar connections unreadable.
+
+Email account passwords must be at least 12 characters and no more than 72 UTF-8 bytes (the bcrypt input limit).
+
+### Notion Custom Agent
+
+Set `NOTION_API_TOKEN` and `NOTION_AGENT_ID` in the server environment to enable the authenticated Notion chat page. Create an internal Notion integration with Custom Agent access, give it access to the intended agent and any pages the agent needs, then copy its secret and the agent ID into the server's secret manager. These values are server-only; do not add them to frontend `VITE_` variables. The server associates active chat threads with the signed-in user in memory, so a server restart clears active conversation access.
 
 ### Telegram notifications
 

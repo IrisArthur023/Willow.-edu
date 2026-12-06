@@ -25,9 +25,13 @@ export function getSessionToken() {
   return sessionToken
 }
 
+export function getSessionUserId() {
+  return sessionUserId
+}
+
 function queueOfflineWrite(url, options) {
   if (String(url).includes('/auth/')) return false
-  const userId = options.headers?.get?.('X-User-Id') || options.headers?.['X-User-Id'] || sessionUserId
+  const userId = sessionUserId
   if (userId && sessionUserId && userId !== sessionUserId) return false
   try {
     const queue = JSON.parse(localStorage.getItem(OFFLINE_QUEUE_KEY) || '[]')
@@ -62,9 +66,8 @@ export async function flushOfflineWrites() {
 
 if (typeof window !== 'undefined') window.addEventListener('online', flushOfflineWrites)
 
-export function authHeaders(userId) {
+export function authHeaders() {
   return {
-    ...(userId ? { 'X-User-Id': userId } : {}),
     ...(sessionToken ? { Authorization: `Bearer ${sessionToken}` } : {}),
   }
 }
@@ -145,7 +148,7 @@ async function authRequest(path, body) {
 
 export const authApi = {
   signIn: (email, password) => authRequest('/login', { email, password }),
-  signUp: (email, password, username) => authRequest('/signup', { email, password, username }),
+  signUp: (email, password, username, accountPurpose) => authRequest('/signup', { email, password, username, accountPurpose }),
   signInGoogle: (credential) => authRequest('/google', { credential }),
   continueAsGuest: () => authRequest('/guest', {}),
   session: () => authRequest('/me'),
@@ -156,6 +159,45 @@ export const telegramApi = {
   status: () => requestJson(`${AUTH_CONFIG}/telegram/status`),
   createPairingCode: () => requestJson(`${AUTH_CONFIG}/telegram/pairing`, { method: 'POST' }),
   sendTest: () => requestJson(`${AUTH_CONFIG}/telegram/test`, { method: 'POST' }),
+}
+
+export const notionApi = {
+  status: () => requestJson(`${AUTH_CONFIG}/notion/status`),
+  connection: () => requestJson(`${AUTH_CONFIG}/notion/connection`),
+  connect: (returnTo = '/notion') => requestJson(`${AUTH_CONFIG}/notion/connect`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ returnTo }),
+  }),
+  completeCallback: ({ code, state, error }) => requestJson(`${AUTH_CONFIG}/notion/callback`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ code, state, error }),
+  }),
+  disconnect: () => requestJson(`${AUTH_CONFIG}/notion/disconnect`, { method: 'POST' }),
+  testConnection: () => requestJson(`${AUTH_CONFIG}/notion/test`),
+  listMeetingNotes: ({ limit = 50, before = '' } = {}) => {
+    const params = new URLSearchParams()
+    if (limit) params.set('limit', String(limit))
+    if (before) params.set('before', before)
+    return requestJson(`${AUTH_CONFIG}/notion/meeting-notes?${params.toString()}`)
+  },
+  importMeetingNote: uri => requestJson(`${AUTH_CONFIG}/notion/meeting-notes/import`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ uri }),
+  }),
+  getMeetingNote: id => requestJson(`${AUTH_CONFIG}/notion/meeting-notes/${encodeURIComponent(id)}`),
+  listComments: ({ blockId, cursor = '', pageSize = 50 }) => {
+    const params = new URLSearchParams({ blockId, pageSize: String(pageSize) })
+    if (cursor) params.set('cursor', cursor)
+    return requestJson(`${AUTH_CONFIG}/notion/comments?${params.toString()}`)
+  },
+  createComment: payload => requestJson(`${AUTH_CONFIG}/notion/comments`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  }),
 }
 
 export { backendContracts }

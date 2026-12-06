@@ -1,10 +1,14 @@
 import 'dotenv/config'
 import express from 'express'
 import cors from 'cors'
+import helmet from 'helmet'
 import authRoutes from './routes/authRoutes.js'
 import studyRoutes from './routes/studyRoutes.js'
 import telegramRoutes from './routes/telegramRoutes.js'
+import notionRoutes from './routes/notionRoutes.js'
 import { getGoogleOAuthConfig } from './googleOAuth.js'
+import { assertJwtSecret } from './auth.js'
+import { assertCalendarTokenEncryptionKey, migrateCalendarTokensAtRest, migrateNotionTokensAtRest } from './db.js'
 
 const app = express()
 const PORT = process.env.PORT || 5000
@@ -21,18 +25,19 @@ if (process.env.FRONTEND_URL) {
 }
 
 // Middleware
+app.use(helmet())
 app.use(cors({
   origin: (origin, callback) => {
     if (!origin) return callback(null, true)
     const normalized = origin.trim().replace(/\/$/, '')
-    if (allowedOrigins.has(normalized) || /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(normalized)) {
+    if (allowedOrigins.has(normalized) || /^https?:\/\/(localhost|127\.0\.0\.1):\d+$/.test(normalized)) {
       return callback(null, true)
     }
     return callback(new Error(`CORS blocked for origin: ${origin}`))
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'X-User-Id', 'X-Firebase-Uid', 'X-Install-Id', 'Idempotency-Key']
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Install-Id', 'Idempotency-Key']
 }))
 app.use(express.json())
 
@@ -56,6 +61,7 @@ app.get('/api/health', (req, res) => {
 app.use('/api/auth', authRoutes)
 app.use('/api/study', studyRoutes)
 app.use('/api/telegram', telegramRoutes)
+app.use('/api/notion', notionRoutes)
 
 // 404 handler
 app.use((req, res) => {
@@ -75,12 +81,17 @@ app.use((err, req, res, next) => {
 })
 
 // Require valid Google OAuth configuration in environment variables
+assertJwtSecret()
+assertCalendarTokenEncryptionKey()
+migrateCalendarTokensAtRest()
+migrateNotionTokensAtRest()
 getGoogleOAuthConfig()
 
 app.listen(PORT, () => {
   console.log(`🚀 Willow Auth Backend running at http://localhost:${PORT}`)
   console.log(`📡 Health check: http://localhost:${PORT}/api/health`)
   console.log(`🔐 Auth API:     http://localhost:${PORT}/api/auth`)
+  console.log(`📝 Notion API:   http://localhost:${PORT}/api/notion`)
 })
 
 export default app

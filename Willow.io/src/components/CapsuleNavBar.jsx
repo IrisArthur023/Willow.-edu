@@ -15,7 +15,22 @@ import {
   Moon,
   House,
   CalendarDays,
+  Grid2X2,
+  X,
+  ExternalLink,
+  ArrowUpRight,
 } from 'lucide-react'
+import {
+  SiGmail,
+  SiGoogledocs,
+  SiGoogledrive,
+  SiGooglemeet,
+  SiGooglesheets,
+  SiGoogleslides,
+  SiNotion,
+  SiQuizlet,
+  SiZoom,
+} from '@icons-pack/react-simple-icons'
 
 export default function CapsuleNavBar() {
   const { user, logout } = useAuth()
@@ -23,6 +38,9 @@ export default function CapsuleNavBar() {
   const [location] = useLocation()
   const [menuOpen, setMenuOpen] = useState(false)
   const [navOpen, setNavOpen] = useState(true)
+  const [appsOpen, setAppsOpen] = useState(false)
+  const [meetingLink, setMeetingLink] = useState('')
+  const [meetingError, setMeetingError] = useState('')
   const menuRef = useRef(null)
 
   const userEmail = user?.email || 'student@grove.study'
@@ -38,10 +56,45 @@ export default function CapsuleNavBar() {
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [])
 
+  useEffect(() => {
+    if (!appsOpen) return undefined
+    function closeOnEscape(event) {
+      if (event.key === 'Escape') setAppsOpen(false)
+    }
+    document.addEventListener('keydown', closeOnEscape)
+    return () => document.removeEventListener('keydown', closeOnEscape)
+  }, [appsOpen])
+
+  function joinMeet(event) {
+    event.preventDefault()
+    setMeetingError('')
+    try {
+      const url = new URL(meetingLink.trim())
+      if (url.protocol !== 'https:' || url.hostname.toLowerCase() !== 'meet.google.com') throw new Error()
+      window.open(url.href, '_blank', 'noopener,noreferrer')
+    } catch {
+      setMeetingError('Enter a valid Google Meet link, such as https://meet.google.com/abc-defg-hij.')
+    }
+  }
+
   const navLinks = [
     { href: '/', label: 'Planner', Icon: House },
     { href: '/calendar', label: 'Calendar', Icon: CalendarDays },
     { href: '/settings/profile', label: 'Settings', Icon: Settings },
+  ]
+
+  const googleApps = [
+    { name: 'Docs', Icon: SiGoogledocs, href: 'https://docs.google.com/document/u/0/' },
+    { name: 'Sheets', Icon: SiGooglesheets, mcp: true },
+    { name: 'Slides', Icon: SiGoogleslides, href: 'https://docs.google.com/presentation/u/0/' },
+    { name: 'Drive', Icon: SiGoogledrive, href: '/notes', badge: 'Notes', separateWindow: true },
+    { name: 'Meet', Icon: SiGooglemeet, meet: true },
+    { name: 'Gmail', Icon: SiGmail, mcp: true },
+  ]
+  const otherApps = [
+    { name: 'Notion', domain: 'Meeting notes & transcripts', href: '/notion', internal: true, Icon: SiNotion },
+    { name: 'Quizlet', domain: 'quizlet.com', href: 'https://quizlet.com/', Icon: SiQuizlet },
+    { name: 'Zoom', domain: 'zoom.us', href: 'https://zoom.us/', Icon: SiZoom },
   ]
 
   const isCurrent = (href) => {
@@ -75,6 +128,7 @@ export default function CapsuleNavBar() {
                 <Link
                   href={href}
                   className={`capsule-link ${active ? 'active' : ''}`}
+                  onClick={() => setAppsOpen(false)}
                   aria-current={active ? 'page' : undefined}
                   tabIndex={navOpen ? undefined : -1}
                   title={label}
@@ -85,6 +139,11 @@ export default function CapsuleNavBar() {
               </li>
             )
           })}
+          <li role="listitem">
+            <button type="button" className={`capsule-link${appsOpen ? ' active' : ''}`} onClick={() => { setMenuOpen(false); setAppsOpen(true) }} aria-expanded={appsOpen} aria-haspopup="dialog" tabIndex={navOpen ? undefined : -1} title="Apps">
+              <Grid2X2 size={14} aria-hidden="true" /> Apps
+            </button>
+          </li>
         </ul>
 
         {/* Right user pill chip — hidden when collapsed */}
@@ -192,6 +251,89 @@ export default function CapsuleNavBar() {
           )}
         </div>
       </nav>
+      {appsOpen && (
+        <div className="apps-drawer-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) setAppsOpen(false) }}>
+          <aside className="apps-drawer" role="dialog" aria-modal="true" aria-labelledby="apps-drawer-title">
+            <header className="apps-drawer-header">
+              <h2 id="apps-drawer-title">Your apps</h2>
+              <button type="button" className="apps-drawer-close" onClick={() => setAppsOpen(false)} aria-label="Close apps"><X size={22} /></button>
+            </header>
+
+            <section className="apps-drawer-section">
+              <h3>Google</h3>
+              <div className="apps-google-grid">
+                {googleApps.map(({ name, Icon, href, mcp, meet, badge, separateWindow }) => {
+                  const tag = badge || (mcp ? 'MCP' : '')
+                  const contents = <><Icon size={27} aria-hidden="true" /><span>{name}</span>{tag && <small>{tag}</small>}</>
+                  if (separateWindow && href) {
+                    return (
+                      <a
+                        className="apps-google-tile"
+                        href={href}
+                        target="_blank"
+                        rel="noreferrer"
+                        key={name}
+                        aria-label={`${name}, open saved documents in a separate read-only Notes window`}
+                        onClick={event => {
+                          event.preventDefault()
+                          setAppsOpen(false)
+                          const popup = window.open(href, 'willow-notes', 'noopener,noreferrer,width=1080,height=760')
+                          if (!popup) window.open(href, '_blank', 'noopener,noreferrer')
+                        }}
+                      >
+                        {contents}
+                        <ExternalLink className="apps-tile-external" size={13} aria-hidden="true" />
+                      </a>
+                    )
+                  }
+                  if (href) return <a className="apps-google-tile" href={href} target="_blank" rel="noreferrer" key={name}>{contents}<ExternalLink className="apps-tile-external" size={13} aria-hidden="true" /></a>
+                  if (meet) return <a className="apps-google-tile" href="#apps-meet" key={name} onClick={event => { event.preventDefault(); document.getElementById('apps-meet-link')?.focus() }}>{contents}</a>
+                  return <div className="apps-google-tile apps-google-tile--mcp" key={name} aria-label={`${name}, MCP connection required`}>{contents}</div>
+                })}
+              </div>
+              <p className="apps-mcp-note">Drive opens your saved documents in a separate read-only Notes window. Sheets and Gmail MCP access is not connected to Grove yet.</p>
+            </section>
+
+            <section className="apps-drawer-section apps-meet-section" id="apps-meet">
+              <h3>Join a Google Meet</h3>
+              <p className="apps-meet-hint">Meet opens in a new tab after you enter the link.</p>
+              <form className="apps-meet-form" onSubmit={joinMeet}>
+                <label htmlFor="apps-meet-link">Meeting link</label>
+                <div className="apps-meet-input-row">
+                  <input id="apps-meet-link" type="url" value={meetingLink} onChange={event => setMeetingLink(event.target.value)} placeholder="https://meet.google.com/..." />
+                  <button type="submit">Join</button>
+                </div>
+                {meetingError && <p role="alert" className="apps-meet-error">{meetingError}</p>}
+              </form>
+            </section>
+
+            <section className="apps-drawer-section">
+              <h3>Linked apps</h3>
+              <div className="apps-linked-list">
+                {otherApps.map(({ name, domain, href, internal, Icon }) => {
+                  const identity = (
+                    <span className="apps-linked-identity">
+                      {Icon && <Icon size={22} aria-hidden="true" />}
+                      <span>{name}<small>{domain}</small></span>
+                    </span>
+                  )
+                  return internal ? (
+                    <Link href={href} key={name} onClick={() => setAppsOpen(false)} aria-label={`Open ${name}`}>
+                      {identity}
+                      <ArrowUpRight size={18} aria-hidden="true" />
+                    </Link>
+                  ) : (
+                    <a href={href} target="_blank" rel="noreferrer" key={name}>
+                      {identity}
+                      <ArrowUpRight size={18} aria-hidden="true" />
+                    </a>
+                  )
+                })}
+              </div>
+            </section>
+          </aside>
+        </div>
+      )}
     </header>
   )
 }

@@ -3,10 +3,8 @@ import { createPortal } from 'react-dom'
 import { Link } from 'wouter'
 import { useAuth } from '../AuthContext'
 import { studyApi } from '../services/studyApi'
-import { featureApi } from '../services/featureApi'
 import { timeSlotToIso } from '../features/planner/dateTime'
 import { calendarConnectionReducer, initialCalendarState } from '../features/calendar/connectionState'
-import { getUpcomingHolidays } from '../services/holidays'
 import { fetchCurrentWeather, fetchWeeklyWeather } from '../services/weatherApi'
 import NewTaskSheet from '../features/tasks/NewTaskSheet'
 import {
@@ -45,20 +43,6 @@ const TIME_SLOTS = [
   '2:00 PM - 3:00 PM',  '3:00 PM - 4:00 PM',   '4:00 PM - 5:00 PM',
   '5:00 PM - 6:00 PM',  '6:00 PM - 7:00 PM',   '7:00 PM - 8:00 PM',
 ]
-const HOLIDAY_EVENTS = getUpcomingHolidays()
-
-// Holidays become all-day calendar entries. Assumes each holiday has a title (or name) and a date (or start).
-const HOLIDAY_CALENDAR_EVENTS = (Array.isArray(HOLIDAY_EVENTS) ? HOLIDAY_EVENTS : [])
-  .map((holiday, index) => ({
-    id: holiday.id || `holiday-${index}`,
-    title: holiday.title || holiday.name || 'Holiday',
-    date: holiday.date || (holiday.start ? String(holiday.start).slice(0, 10) : ''),
-    type: 'holiday',
-    source: 'holiday',
-    allDay: true,
-  }))
-  .filter((holiday) => holiday.date)
-
 // Hour-row height in the week grid (keep in sync with --hour-px in CalendarDesktop.css)
 const HOUR_PX = 56
 
@@ -70,28 +54,6 @@ const MY_CALENDARS = [
   { key: 'exams', label: 'Exams', color: '#DF8E82' },
   { key: 'other', label: 'Other', color: '#9D9C98' },
 ]
-const OTHER_CALENDARS = [{ key: 'holidays', label: 'Holidays in Ghana', color: '#8B968E' }]
-
-// Every bundled scene in public/pics, grouped by season for the background slideshow.
-const BUNDLED_PHOTOS = [
-  { id: 'spring-jap-3', season: 'spring', src: 'pics/Spring photos/jap.3.jpg', label: 'Spring in Japan' },
-  { id: 'spring-jap-4', season: 'spring', src: 'pics/Spring photos/jap.4.jpg', label: 'Spring blossoms' },
-  { id: 'spring-scot-1', season: 'spring', src: 'pics/Spring photos/scot.1.jpg', label: 'Scottish spring' },
-  { id: 'summer-jap-2', season: 'summer', src: 'pics/Summer photos/Jap.2.jpg', label: 'Summer in Japan' },
-  { id: 'summer-gh-1', season: 'summer', src: 'pics/Summer photos/Gh.1.png', label: 'Summer light' },
-  { id: 'autumn-jap-5', season: 'autumn', src: 'pics/Autum photos/jap.5.jpg', label: 'Autumn in Japan' },
-  { id: 'autumn-lond-1', season: 'autumn', src: 'pics/Autum photos/lond.1.jpg', label: 'Autumn in London' },
-  { id: 'autumn-lond-2', season: 'autumn', src: 'pics/Autum photos/lond.2.jpg', label: 'Autumn glow' },
-  { id: 'autumn-banner', season: 'autumn', src: 'pics/Autum photos/SignIn banner..jpg', label: 'Autumn banner' },
-  { id: 'winter-jap-1', season: 'winter', src: 'pics/Winter photos/Jap.1.jpg', label: 'Winter in Japan' },
-  { id: 'winter-nyc-1', season: 'winter', src: 'pics/Winter photos/NYC.1.jpg', label: 'New York winter' },
-  { id: 'winter-uae-1', season: 'winter', src: 'pics/Winter photos/UAE .(1).jpg', label: 'Warm winter' },
-  { id: 'winter-woods-1', season: 'winter', src: 'pics/Winter photos/woods.(1).png', label: 'Winter woods' },
-]
-
-const publicAsset = (path) => `${import.meta.env.BASE_URL}${path.split('/').map(encodeURIComponent).join('/')}`
-
-
 const pad = (n) => String(n).padStart(2, '0')
 const toDateKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 
@@ -112,7 +74,6 @@ function formatEventTime(ev) {
 
 // Which sidebar calendar an event belongs to
 function calendarKey(ev) {
-  if (ev.source === 'holiday') return 'holidays'
   if (ev.source === 'task' || ev.type === 'task') return 'tasks'
   if (ev.type === 'study') return 'study'
   if (ev.type === 'exam') return 'exams'
@@ -238,80 +199,6 @@ function GoogleIcon({ size = 18 }) {
 // Seasonal Background Slideshow — full-page, auto-advances every 8 s
 // Season is determined by the current calendar month.
 // ─────────────────────────────────────────────────────────────────────────────
-
-function getSeason(month) {
-  // month: 0-indexed. Northern hemisphere seasons.
-  if (month >= 2 && month <= 4) return 'spring'
-  if (month >= 5 && month <= 7) return 'summer'
-  if (month >= 8 && month <= 10) return 'autumn'
-  return 'winter'
-}
-
-function SeasonalBackground({ date }) {
-  const { user } = useAuth()
-  const uid = user?.uid || user?.id
-  const season = getSeason(date.getMonth())
-  const [uploaded, setUploaded] = useState([])
-  const [slideIdx, setSlideIdx] = useState(0)
-
-  useEffect(() => {
-    let active = true
-    setSlideIdx(0)
-    featureApi.listPhotos(uid, season)
-      .then(list => { if (active) setUploaded((list || []).slice(0, 12)) })
-      .catch(() => { if (active) setUploaded([]) })
-    return () => { active = false }
-  }, [uid, season])
-
-  // Every bundled scene takes part in the rotation; the current season leads.
-  const photos = useMemo(() => {
-    const sameSeason = BUNDLED_PHOTOS.filter((photo) => photo.season === season)
-    const rest = BUNDLED_PHOTOS.filter((photo) => photo.season !== season)
-    const bundled = [...sameSeason, ...rest].map((photo) => ({ ...photo, src: publicAsset(photo.src) }))
-    const seen = new Set()
-    return [...uploaded, ...bundled].filter((photo) => {
-      const key = photo.src || photo.url
-      if (!key || seen.has(key)) return false
-      seen.add(key)
-      return true
-    })
-  }, [season, uploaded])
-
-  useEffect(() => {
-    if (photos.length < 2) return undefined
-    const interval = setInterval(() => setSlideIdx(prev => (prev + 1) % photos.length), 8000)
-    return () => clearInterval(interval)
-  }, [photos.length])
-
-  const activeIndex = photos.length ? slideIdx % photos.length : 0
-
-  return (
-    <div className="seasonal-bg-root" aria-hidden="true">
-      {photos.map((photo, i) => (
-        <div
-          key={photo.id || photo.src || photo.url}
-          className="seasonal-bg-slide"
-          style={{
-            opacity: i === activeIndex ? 1 : 0,
-            transition: 'opacity 1.2s ease-in-out',
-          }}
-        >
-          <img
-            src={photo.src || photo.url}
-            alt=""
-            loading={i === activeIndex ? 'eager' : 'lazy'}
-            className="seasonal-bg-img"
-          />
-        </div>
-      ))}
-
-      {photos.length === 0 && <div className={`seasonal-bg-fallback seasonal-bg-${season}`} />}
-
-      {/* Dark glass overlay keeps the calendar legible over the photography */}
-      <div className="seasonal-bg-overlay" />
-    </div>
-  )
-}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Google Calendar Authentication Gate Screen (matches reference aesthetic)
@@ -794,7 +681,7 @@ export default function ScheduleView() {
   const [taskSheetOpen, setTaskSheetOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [shownCalendars, setShownCalendars] = useState({
-    classes: true, tasks: true, study: true, exams: true, other: true, holidays: true,
+    classes: true, tasks: true, study: true, exams: true, other: true,
   })
 
   // Keeps the "now" line in the week grid moving
@@ -810,6 +697,8 @@ export default function ScheduleView() {
       const n = new Date(prev)
       if (viewMode === 'month') {
         n.setMonth(n.getMonth() + direction)
+      } else if (viewMode === 'year') {
+        n.setFullYear(n.getFullYear() + direction)
       } else if (viewMode === 'week') {
         n.setDate(n.getDate() + direction * 7)
       } else {
@@ -912,7 +801,7 @@ export default function ScheduleView() {
         durationMinutes: Number(task.durationMinutes) || 60,
       }
     })
-    return [...localEvents, ...gcalEvents.filter((e) => !setOfIds.has(e.id)), ...taskEvents, ...HOLIDAY_CALENDAR_EVENTS]
+    return [...localEvents, ...gcalEvents.filter((e) => !setOfIds.has(e.id)), ...taskEvents]
   }, [localEvents, localTasks, gcalEvents])
 
   async function handleRefreshGCal() {
@@ -996,6 +885,24 @@ export default function ScheduleView() {
     return cells
   }, [currentDate, today])
 
+  const yearMonths = useMemo(() => Array.from({ length: 12 }, (_, month) => {
+    const year = currentDate.getFullYear()
+    const firstDay = new Date(year, month, 1)
+    const offset = (firstDay.getDay() + 6) % 7
+    const daysInMonth = new Date(year, month + 1, 0).getDate()
+    const total = Math.ceil((offset + daysInMonth) / 7) * 7
+    return {
+      month,
+      label: firstDay.toLocaleDateString(undefined, { month: 'long' }),
+      days: Array.from({ length: total }, (_, index) => {
+        const day = index - offset + 1
+        if (day < 1 || day > daysInMonth) return null
+        const date = new Date(year, month, day)
+        return { date, dateString: toDateKey(date), day }
+      }),
+    }
+  }), [currentDate])
+
   // Week cells for Week view
   const weekCells = useMemo(() => {
     const curr = new Date(currentDate)
@@ -1057,7 +964,6 @@ export default function ScheduleView() {
   }
 
   function openEditModal(event) {
-    if (event.source === 'holiday') return // holidays are read-only
     setEditingEvent(event)
     setEntryMode(event.source === 'task' ? 'task' : 'event')
     setTaskPriority(event.priority || 'medium')
@@ -1188,7 +1094,9 @@ export default function ScheduleView() {
   const activeDateKey = selectedDate || toDateKey(currentDate)
   const activeDayName = DAY_NAMES[new Date(`${activeDateKey}T12:00:00`).getDay()]
 
-  const rangeTitle = viewMode === 'week' && weekCells.length
+  const rangeTitle = viewMode === 'year'
+    ? String(currentDate.getFullYear())
+    : viewMode === 'week' && weekCells.length
     ? (weekCells[0].date.getMonth() === weekCells[6].date.getMonth()
       ? weekCells[0].date.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })
       : `${weekCells[0].date.toLocaleDateString(undefined, { month: 'short' })} – ${weekCells[6].date.toLocaleDateString(undefined, { month: 'short', year: 'numeric' })}`)
@@ -1234,9 +1142,6 @@ export default function ScheduleView() {
   return (
     <div className="cd-page" aria-label="Interactive Calendar">
 
-      {/* Full-page seasonal background slideshow, kept behind the calendar */}
-      <SeasonalBackground date={currentDate} />
-
       {/* ── Header: back, title, today, arrows, range, weather, search, view ── */}
       <header className="cd-header">
         <Link href="/" className="cd-icon-btn" aria-label="Back to Planner" title="Back to Planner">
@@ -1270,6 +1175,7 @@ export default function ScheduleView() {
             <option value="day">Day</option>
             <option value="week">Week</option>
             <option value="month">Month</option>
+            <option value="year">Year</option>
           </select>
         </div>
       </header>
@@ -1298,21 +1204,6 @@ export default function ScheduleView() {
           <section aria-labelledby="cd-my-cals">
             <h2 id="cd-my-cals" className="cd-section-title">My calendars</h2>
             {MY_CALENDARS.map((cal) => (
-              <label key={cal.key} className="cd-check">
-                <input
-                  type="checkbox"
-                  checked={shownCalendars[cal.key]}
-                  onChange={() => setShownCalendars((prev) => ({ ...prev, [cal.key]: !prev[cal.key] }))}
-                  style={{ accentColor: cal.color }}
-                />
-                <span>{cal.label}</span>
-              </label>
-            ))}
-          </section>
-
-          <section aria-labelledby="cd-other-cals">
-            <h2 id="cd-other-cals" className="cd-section-title">Other calendars</h2>
-            {OTHER_CALENDARS.map((cal) => (
               <label key={cal.key} className="cd-check">
                 <input
                   type="checkbox"
@@ -1397,9 +1288,7 @@ export default function ScheduleView() {
                 <span className="cd-allday-label">All day</span>
                 {weekData.days.map(({ cell, allDay }) => (
                   <div key={cell.dateString} className="cd-allday-cell">
-                    {allDay.map((ev) => ev.source === 'holiday' ? (
-                      <span key={ev.id} className="cd-allday-chip cd-ev--holidays">{ev.title}</span>
-                    ) : (
+                    {allDay.map((ev) => (
                       <button
                         key={ev.id}
                         type="button"
@@ -1464,6 +1353,24 @@ export default function ScheduleView() {
 
           {viewMode !== 'week' && (
             <div className="cal-untitled-grid-container">
+              {viewMode === 'year' && (
+                <div className="cal-year-grid" aria-label={`${currentDate.getFullYear()} calendar year`}>
+                  {yearMonths.map(({ month, label, days }) => (
+                    <section className="cal-year-month" key={month} aria-label={label}>
+                      <button type="button" className="cal-year-month-title" onClick={() => { setCurrentDate(new Date(currentDate.getFullYear(), month, 1)); setViewMode('month'); setSelectedDate(null) }}>{label}</button>
+                      <div className="cal-year-weekdays" aria-hidden="true">{'MTWTFSS'.split('').map((day, index) => <span key={`${day}-${index}`}>{day}</span>)}</div>
+                      <div className="cal-year-days">
+                        {days.map((cell, index) => {
+                          if (!cell) return <span className="cal-year-empty" key={`empty-${index}`} />
+                          const hasEvents = getEventsForCell(cell.dateString, DAY_NAMES[cell.date.getDay()]).length > 0
+                          return <button type="button" key={cell.dateString} className={`cal-year-day${cell.dateString === toDateKey(today) ? ' is-today' : ''}${hasEvents ? ' has-events' : ''}`} aria-label={`${label} ${cell.day}${hasEvents ? ', has events' : ''}`} onClick={() => { setCurrentDate(cell.date); setSelectedDate(cell.dateString); setViewMode('day') }}>{cell.day}</button>
+                        })}
+                      </div>
+                    </section>
+                  ))}
+                </div>
+              )}
+
               {viewMode === 'month' && (
                 <div className="cal-untitled-grid">
                   {/* Weekday headers: Mon, Tues, Wed, Thu, Fri, Sat, Sun */}

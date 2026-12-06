@@ -41,11 +41,17 @@ export default function DocumentsSection() {
     if (file.size > MAX_BYTES) return setError('Files must be 25 MB or smaller.')
     if (!userId) return setError('Your session has expired. Please sign in again.')
     try {
+      let textPreview = null
+      const isTextFile = file.type?.startsWith('text/') || /\.(txt|md|csv)$/i.test(file.name)
+      if (isTextFile && file.size <= 64 * 1024 && typeof file.text === 'function') {
+        textPreview = await file.text().catch(() => null)
+      }
       const saved = await studyApi.addDocument(userId, {
         name: file.name.replace(/\.[^.]+$/, ''),
         fileName: file.name,
         fileType: file.type || '',
         fileSize: file.size,
+        textPreview,
       })
       setDocs(prev => [saved, ...prev])
     } catch (requestError) {

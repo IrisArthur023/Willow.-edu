@@ -6,24 +6,23 @@
   "main": "src/index.js",
   "scripts": {
     "start": "node src/index.js",
-    "dev": "nodemon src/index.js",
-    "test": "node --test",
+    "dev": "node --watch src/index.js",
+    "test": "node --test test/*.test.js",
     "transcribe": "node transcribe.js"
   },
   "dependencies": {
-    "@prisma/client": "^6.4.1",
+    "@notionhq/client": "^5.34.0",
+    "@prisma/client": "6.12.0",
     "bcryptjs": "^2.4.3",
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",
     "express": "^4.21.1",
+    "express-rate-limit": "^8.7.5",
     "groq-sdk": "^1.6.0",
+    "helmet": "^8.3.0",
     "jsonwebtoken": "^9.0.2"
   },
   "devDependencies": {
-    "nodemon": "^3.1.14",
-    "prisma": "^6.4.1"
-  },
-  "nodemonConfig": {
-    "ignore": ["data/*", "data/**/*"]
+    "prisma": "6.12.0"
   }
 }

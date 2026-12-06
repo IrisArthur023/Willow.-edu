@@ -1882,6 +1882,46 @@ svg { flex-shrink: 0; }
   z-index: 110;
 }
 
+/* Apps drawer launched from capsule navigation */
+.apps-drawer-backdrop { position: fixed; inset: 0; z-index: 1500; display: flex; justify-content: flex-end; background: rgba(24, 23, 21, .38); pointer-events: auto; }
+.apps-drawer { width: min(100%, 520px); height: 100dvh; overflow-y: auto; padding: 28px 30px 32px; background: var(--bg); color: var(--text-h); box-shadow: -16px 0 48px rgba(0,0,0,.18); animation: appsDrawerIn .22s ease-out; }
+.apps-drawer-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 28px; }
+.apps-drawer-header h2 { margin: 0; font: 400 2rem var(--font-hand, "Bradley Hand ITC", Georgia, serif); }
+.apps-drawer-close { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 50%; color: var(--text-h); }
+.apps-drawer-close:hover { background: var(--bg-3); }
+.apps-drawer-section { margin-bottom: 30px; }
+.apps-drawer-section h3 { margin: 0 0 12px; color: var(--accent); font: 400 1.22rem var(--font-hand, "Bradley Hand ITC", Georgia, serif); }
+.apps-google-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.apps-google-tile { position: relative; min-height: 112px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px; padding: 12px 8px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); color: var(--text-h); text-decoration: none; font: 400 1rem var(--font-body, Georgia, serif); transition: background .15s ease, transform .15s ease; }
+.apps-google-tile:hover { background: var(--bg-3); transform: translateY(-1px); }
+.apps-google-tile:nth-child(1) svg:first-child { color: #4285F4; }
+.apps-google-tile:nth-child(2) svg:first-child { color: #188038; }
+.apps-google-tile:nth-child(3) svg:first-child { color: #F9AB00; }
+.apps-google-tile:nth-child(4) svg:first-child { color: #0F9D58; }
+.apps-google-tile:nth-child(5) svg:first-child { color: #7B61A8; }
+.apps-google-tile:nth-child(6) svg:first-child { color: #C5221F; }
+.apps-google-tile--mcp { cursor: default; }
+.apps-google-tile--mcp:hover { transform: none; }
+.apps-google-tile small { position: absolute; top: 7px; right: 8px; color: var(--muted); font: 600 .58rem var(--font-body, Arial, sans-serif); letter-spacing: .05em; text-transform: uppercase; }
+.apps-tile-external { position: absolute; right: 9px; bottom: 9px; color: var(--muted); }
+.apps-mcp-note { margin: 12px 2px 0; color: var(--muted); font-size: .76rem; line-height: 1.55; }
+.apps-meet-section { padding: 15px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
+.apps-meet-section h3 { margin-bottom: 9px; }
+.apps-meet-hint { margin: -3px 0 12px; color: var(--muted); font-size: .76rem; line-height: 1.5; }
+.apps-meet-form label { display: block; margin-bottom: 6px; color: var(--muted); font-size: .74rem; }
+.apps-meet-input-row { display: flex; gap: 8px; }
+.apps-meet-input-row input { min-width: 0; flex: 1; height: 42px; padding: 0 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--text-h); font: inherit; }
+.apps-meet-input-row button { min-width: 72px; padding: 0 16px; border-radius: 10px; background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.apps-meet-error { margin: 8px 0 0; color: var(--red, #b23b32); font-size: .74rem; }
+.apps-linked-list { display: flex; flex-direction: column; }
+.apps-linked-list a { min-height: 60px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 5px; border-bottom: 1px solid var(--line); color: var(--text-h); text-decoration: none; }
+.apps-linked-list a:hover { color: var(--accent); }
+.apps-linked-list a span { display: flex; align-items: baseline; gap: 12px; font: 400 1rem var(--font-body, Georgia, serif); }
+.apps-linked-list a .apps-linked-identity { align-items: center; }
+.apps-linked-list a .apps-linked-identity svg { flex-shrink: 0; }
+.apps-linked-list small { color: var(--muted); font-size: .76rem; }
+@keyframes appsDrawerIn { from { transform: translateX(22px); opacity: .8; } to { transform: translateX(0); opacity: 1; } }
+
 .menu-header {
   padding: 8px 10px 10px;
   display: flex;

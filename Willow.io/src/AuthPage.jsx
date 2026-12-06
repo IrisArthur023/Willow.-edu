@@ -25,6 +25,7 @@ export default function AuthPage() {
   const [, setLocation] = useLocation()
   const [mode, setMode] = useState('signin')
   const [username, setUsername] = useState('')
+  const [accountPurpose, setAccountPurpose] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
@@ -45,12 +46,14 @@ export default function AuthPage() {
     const cleanEmail = email.trim().toLowerCase()
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) return setError('Enter a valid email address.')
     if (mode === 'signup' && username.trim().length < 2) return setError('Your name must be at least two characters.')
+    if (mode === 'signup' && !accountPurpose) return setError('Choose how you plan to use Grove.')
     if (!password) return setError('Enter your password.')
-    if (mode === 'signup' && password.length < 8) return setError('Use a password with at least eight characters.')
+    if (mode === 'signup' && password.length < 12) return setError('Use a password with at least twelve characters.')
+    if (mode === 'signup' && new TextEncoder().encode(password).length > 72) return setError('Use a password no longer than 72 UTF-8 bytes.')
     setLoading(true)
     try {
       const result = mode === 'signup'
-        ? await authApi.signUp(cleanEmail, password, username.trim())
+        ? await authApi.signUp(cleanEmail, password, username.trim(), accountPurpose)
         : await authApi.signIn(cleanEmail, password)
       login(result)
       setLocation(mode === 'signup' ? '/welcome' : '/')
@@ -152,6 +155,24 @@ export default function AuthPage() {
             </div>
           )}
 
+          {mode === 'signup' && (
+            <div className="gu-field">
+              <label className="gu-label" htmlFor="auth-purpose">What will you use Grove for?<span className="gu-required" aria-hidden="true">*</span></label>
+              <select
+                id="auth-purpose"
+                className="gu-select"
+                value={accountPurpose}
+                onChange={event => setAccountPurpose(event.target.value)}
+                required
+                aria-required="true"
+              >
+                <option value="">Choose one</option>
+                <option value="study_tracking">Study tracking</option>
+                <option value="project_management">Project management</option>
+              </select>
+            </div>
+          )}
+
           <div className="gu-field">
             <label className="gu-label" htmlFor="auth-email">Email<span className="gu-required" aria-hidden="true">*</span></label>
             <input
@@ -176,7 +197,7 @@ export default function AuthPage() {
               type="password"
               value={password}
               onChange={event => setPassword(event.target.value)}
-              placeholder={mode === 'signup' ? 'At least 8 characters' : 'Your password'}
+              placeholder={mode === 'signup' ? 'At least 12 characters' : 'Your password'}
               autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
               required
               aria-required="true"

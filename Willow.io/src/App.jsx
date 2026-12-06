@@ -1,6 +1,7 @@
-import React, { Suspense } from 'react'
+import React, { Suspense, useEffect } from 'react'
 import { Route, Switch, Redirect, useLocation } from 'wouter'
 import CapsuleNavBar from './components/CapsuleNavBar'
+import { notionApi } from './services/api'
 
 const SettingsRouter = React.lazy(() => import('./views/SettingsRouter'))
 const ScheduleView = React.lazy(() => import('./views/ScheduleView'))
@@ -8,14 +9,40 @@ const HomeView = React.lazy(() => import('./views/HomeView'))
 const EncyclopediaView = React.lazy(() => import('./features/encyclopedia/EncyclopediaView'))
 const StudyToolsView = React.lazy(() => import('./features/study/StudyToolsView'))
 const PodsView = React.lazy(() => import('./features/pods/PodsView'))
+const NotionMeetingNotesView = React.lazy(() => import('./features/notion/NotionMeetingNotesView'))
+const NotesView = React.lazy(() => import('./views/NotesView'))
 const OnboardingView = React.lazy(() => import('./views/OnboardingView'))
 const PersonalDetailsView = React.lazy(() => import('./views/PersonalDetailsView'))
 
-const CALENDAR_ROUTE = /^\/(calendar|planner|tasks|schedule)(\/|$)/
+const CALENDAR_ROUTE = /^\/(calendar|planner|tasks|schedule|notes)(\/|$)/
 
 export default function App() {
-  const [location] = useLocation()
+  const [location, setLocation] = useLocation()
   const isCalendar = CALENDAR_ROUTE.test(location)
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    const state = params.get('state')
+    const code = params.get('code')
+    const oauthError = params.get('error')
+    if (!state || (!code && !oauthError)) return undefined
+
+    let active = true
+    notionApi.completeCallback({ code: code || '', state, error: oauthError || '' })
+      .then(result => {
+        if (!active) return
+        const target = result?.returnPath || '/notion'
+        const status = result?.status || 'connected'
+        const suffix = result?.reason ? `&notionError=${encodeURIComponent(result.reason)}` : ''
+        setLocation(`${target}?notion=${encodeURIComponent(status)}${suffix}`, { replace: true })
+      })
+      .catch(err => {
+        if (!active) return
+        const reason = err?.details?.reason || err?.code || 'callback_failed'
+        setLocation(`/notion?notion=error&notionError=${encodeURIComponent(reason)}`, { replace: true })
+      })
+    return () => { active = false }
+  }, [setLocation])
 
   return (
     <div className="app-layout">
@@ -32,6 +59,8 @@ export default function App() {
           <Route path="/encyclopedia" component={EncyclopediaView} />
           <Route path="/study" component={StudyToolsView} />
           <Route path="/pods" component={PodsView} />
+          <Route path="/notion" component={NotionMeetingNotesView} />
+          <Route path="/notes"  component={NotesView} />
 
           {/* Old account address */}
           <Route path="/account">

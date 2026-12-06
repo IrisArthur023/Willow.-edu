@@ -525,6 +525,29 @@ router.delete('/notes/:id', (req, res) => {
   return res.json({ success: true })
 })
 
+// ── DOCUMENTS ──
+router.get('/documents', (req, res) => {
+  return res.json({ success: true, documents: db.listDocuments(req.user.id) })
+})
+
+router.post('/documents', (req, res) => {
+  const data = req.body || {}
+  const name = typeof data.fileName === 'string' && data.fileName.trim()
+    ? data.fileName.trim()
+    : (typeof data.name === 'string' ? data.name.trim() : '')
+  if (!name) {
+    return res.status(400).json({ error: 'ValidationError', message: 'A document name is required.' })
+  }
+  const document = db.createDocument(req.user.id, data)
+  return res.status(201).json({ success: true, document })
+})
+
+router.delete('/documents/:id', (req, res) => {
+  const deleted = db.deleteDocument(req.user.id, req.params.id)
+  if (!deleted) return res.status(404).json({ error: 'NotFound', message: 'Document not found.' })
+  return res.json({ success: true })
+})
+
 // ── RESEARCH HISTORY ──
 router.get('/research', (req, res) => {
   return res.json({ success: true, history: db.listResearch(req.user.id) })

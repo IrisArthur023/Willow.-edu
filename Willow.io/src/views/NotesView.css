@@ -1,0 +1,394 @@
+.notes-window {
+  min-height: 100svh;
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: clamp(20px, 4vw, 40px) clamp(16px, 4vw, 36px);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  color: var(--text);
+}
+
+.notes-window-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 18px 22px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--panel);
+}
+
+.notes-window-brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: var(--accent-text);
+}
+
+.notes-window-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.notes-window-title-row h1 {
+  margin: 0;
+  font: 400 1.75rem/1.1 var(--font-hand, "Bradley Hand ITC", Georgia, serif);
+  color: var(--text-h);
+}
+
+.notes-window-sub {
+  margin: 3px 0 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.notes-readonly-badge,
+.notes-readonly-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--accent-text) 40%, transparent);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--accent-text);
+  font-size: 0.69rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+
+.notes-window-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.notes-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 13px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--text-2);
+  font-size: 0.78rem;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.notes-action-btn:hover:not(:disabled) {
+  border-color: var(--accent-text);
+  color: var(--text-h);
+}
+
+.notes-action-btn.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.notes-action-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.notes-spin {
+  animation: notesSpin 0.8s linear infinite;
+}
+
+@keyframes notesSpin {
+  to { transform: rotate(360deg); }
+}
+
+.notes-error-banner {
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(223, 142, 130, 0.45);
+  background: rgba(223, 142, 130, 0.1);
+  color: var(--red);
+  font-size: 0.8rem;
+}
+
+.notes-window-body {
+  display: grid;
+  grid-template-columns: 290px minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+  flex: 1;
+}
+
+.notes-doc-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--panel);
+}
+
+.notes-sidebar-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font: 400 1.1rem var(--font-hand, "Bradley Hand ITC", Georgia, serif);
+  color: var(--text-h);
+}
+
+.notes-doc-count {
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  font-family: var(--font, Georgia, serif);
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.notes-search-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--bg);
+  color: var(--muted);
+}
+
+.notes-search-wrap input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text-h);
+  font: inherit;
+  font-size: 0.78rem;
+}
+
+.notes-doc-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 62vh;
+  overflow-y: auto;
+}
+
+.notes-doc-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 11px;
+  text-align: left;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--bg);
+  color: var(--text);
+  cursor: pointer;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+
+.notes-doc-item:hover,
+.notes-doc-item.is-active {
+  border-color: var(--accent-text);
+}
+
+.notes-doc-item.is-active {
+  background: color-mix(in srgb, var(--accent) 14%, var(--bg));
+}
+
+.notes-doc-item-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  background: var(--panel);
+  color: var(--accent-text);
+  flex-shrink: 0;
+}
+
+.notes-doc-item-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.notes-doc-item-text strong {
+  font-size: 0.82rem;
+  color: var(--text-h);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.notes-doc-item-text span {
+  font-size: 0.7rem;
+  color: var(--muted);
+}
+
+.notes-empty-msg {
+  margin: 12px 4px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.notes-doc-viewer {
+  min-width: 0;
+  min-height: 420px;
+  padding: 22px 24px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--panel);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.notes-viewer-empty {
+  margin: auto;
+  max-width: 380px;
+  padding: 32px 12px;
+  text-align: center;
+  color: var(--muted);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.notes-viewer-empty h2 {
+  margin: 4px 0 0;
+  font: 400 1.45rem var(--font-hand, "Bradley Hand ITC", Georgia, serif);
+  color: var(--text-h);
+}
+
+.notes-viewer-empty p {
+  margin: 0 0 6px;
+  font-size: 0.82rem;
+  line-height: 1.55;
+}
+
+.notes-viewer-head {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 14px;
+}
+
+.notes-viewer-badges {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.notes-type-badge {
+  padding: 2px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--text-2);
+  font-size: 0.68rem;
+  font-weight: 600;
+}
+
+.notes-viewer-head h2 {
+  margin: 0;
+  font: 400 1.5rem/1.2 var(--font-hand, "Bradley Hand ITC", Georgia, serif);
+  color: var(--text-h);
+}
+
+.notes-viewer-filename {
+  margin: 4px 0 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+  word-break: break-word;
+}
+
+.notes-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+}
+
+.notes-meta-grid dt {
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 3px;
+}
+
+.notes-meta-grid dd {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--text-h);
+  word-break: break-word;
+}
+
+.notes-content-surface {
+  flex: 1;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+}
+
+.notes-text-preview {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: inherit;
+  font-size: 0.86rem;
+  line-height: 1.65;
+  color: var(--text-2);
+  max-height: 420px;
+  overflow-y: auto;
+}
+
+.notes-binary-notice {
+  margin: auto;
+  max-width: 440px;
+  padding: 28px 12px;
+  text-align: center;
+  color: var(--muted);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.notes-binary-notice p {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--text);
+}
+
+.notes-binary-notice span {
+  font-size: 0.76rem;
+  line-height: 1.5;
+}
+
+@media (max-width: 820px) {
+  .notes-window-body {
+    grid-template-columns: 1fr;
+  }
+}
