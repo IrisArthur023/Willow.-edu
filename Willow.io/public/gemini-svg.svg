@@ -1,0 +1,112 @@
+<svg viewBox="0 0 200 200" width="200" height="200" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    
+    <radialGradient id="sphereGrad" cx="40%" cy="40%" r="65%" fx="35%" fy="35%">
+      <stop offset="0%" stop-color="#1e7bff" />
+      <stop offset="55%" stop-color="#3895ff" />
+      <stop offset="88%" stop-color="#6bb5ff" />
+      <stop offset="100%" stop-color="#8ac7ff" />
+    </radialGradient>
+
+    <style>
+      .character {
+        transform-origin: 100px 100px;
+        animation: bodyGesture 10s ease-in-out infinite;
+      }
+
+      .face {
+        transform-origin: 125px 80px;
+        animation: faceGesture 10s ease-in-out infinite;
+      }
+
+      .eye-left {
+        transform-origin: 104px 66px;
+        animation: blinkLeft 10s ease-in-out infinite;
+      }
+
+      .eye-right {
+        transform-origin: 150px 61px;
+        animation: blinkRight 10s ease-in-out infinite;
+      }
+
+      .mouth-smile {
+        animation: smileState 10s ease-in-out infinite;
+      }
+
+      .mouth-talk {
+        transform-origin: 128px 104px;
+        animation: talkState 10s ease-in-out infinite;
+      }
+
+      /* 1. Body bounce &amp; tilt */
+      @keyframes bodyGesture {
+        0%, 100% { transform: translateY(0px) scale(1, 1); }
+        15% { transform: translateY(-4px) scale(0.99, 1.01); }
+        30% { transform: translateY(3px) scale(1.02, 0.98); }
+        45% { transform: translateY(-6px) scale(0.98, 1.02); }
+        60% { transform: translateY(0px) scale(1, 1); }
+        75% { transform: translateY(-3px) rotate(3deg); }
+        90% { transform: translateY(0px) rotate(0deg); }
+      }
+
+      /* 2. Face look-around &amp; tilt */
+      @keyframes faceGesture {
+        0%, 100% { transform: rotate(-7deg) translate(0, 0); }
+        25% { transform: rotate(-3deg) translate(3px, -2px); }
+        50% { transform: rotate(-10deg) translate(-2px, 1px); }
+        75% { transform: rotate(-4deg) translate(2px, -3px); }
+      }
+
+      /* 3. Left eye: natural blinks */
+      @keyframes blinkLeft {
+        0%, 12%, 16%, 55%, 59%, 100% { transform: scaleY(1); }
+        14%, 57% { transform: scaleY(0.08); }
+      }
+
+      /* 4. Right eye: natural blinks + playful wink at 72%-84% */
+      @keyframes blinkRight {
+        0%, 12%, 16%, 55%, 59%, 70%, 86%, 100% { transform: scaleY(1); }
+        14%, 57% { transform: scaleY(0.08); }
+        74%, 82% { transform: scaleY(0.1); }
+      }
+
+      /* 5. Mouth: Smile visibility (visible during idle &amp; wink) */
+      @keyframes smileState {
+        0%, 33%, 66%, 100% { opacity: 1; }
+        35%, 64% { opacity: 0; }
+      }
+
+      /* 6. Mouth: Talking / Excited open mouth (35%-64%) */
+      @keyframes talkState {
+        0%, 33%, 66%, 100% { opacity: 0; transform: scaleY(0.2); }
+        35% { opacity: 1; transform: scaleY(0.8); }
+        40% { opacity: 1; transform: scaleY(0.3); }
+        45% { opacity: 1; transform: scaleY(1.1); }
+        50% { opacity: 1; transform: scaleY(0.4); }
+        55% { opacity: 1; transform: scaleY(1); }
+        60% { opacity: 1; transform: scaleY(0.3); }
+        64% { opacity: 0; transform: scaleY(0.2); }
+      }
+    </style>
+  </defs>
+
+  <g class="character">
+    
+    <circle cx="100" cy="100" r="92" fill="url(#sphereGrad)" />
+
+    
+    <g class="face">
+      
+      <rect class="eye-left" x="92" y="43" width="24" height="46" rx="12" fill="#ffffff" />
+      
+      
+      <rect class="eye-right" x="138" y="38" width="24" height="46" rx="12" fill="#ffffff" />
+
+      
+      <path class="mouth-smile" d="M 114 102 Q 128 115 142 100" fill="none" stroke="#ffffff" stroke-width="6.5" stroke-linecap="round" />
+
+      
+      <rect class="mouth-talk" x="116" y="96" width="24" height="18" rx="9" fill="#ffffff" />
+    </g>
+  </g>
+</svg>

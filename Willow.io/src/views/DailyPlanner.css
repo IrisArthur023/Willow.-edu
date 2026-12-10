@@ -60,13 +60,13 @@
 .grove-week-list small { color:var(--muted); font-size:.54rem; }
 .grove-week-list span { overflow:hidden;color:var(--text);font-size:.65rem;text-overflow:ellipsis;white-space:nowrap; }
 .grove-notes-panel form { display:grid; gap:6px; margin-top:8px; }
-.grove-notes-panel textarea { width:100%;padding:8px;border:1px solid var(--border);border-radius:7px;background:var(--bg);color:var(--text);font:inherit;font-size:.67rem;resize:vertical; }
+.grove-notes-panel textarea { width:100%;padding:8px;border:1px solid var(--border);border-radius:7px;background:var(--surface);color:var(--text);font:inherit;font-size:.67rem;resize:vertical; }
 .grove-notes-panel form button { min-height:40px;display:flex;align-items:center;justify-content:space-between;padding:6px 8px;color:var(--accent);font-size:.67rem; }
 .grove-note-item { padding:5px 0;border-bottom:1px solid var(--border);color:var(--muted);font-size:.64rem; }
 .grove-note-message { color:var(--accent);font-size:.64rem; }
 .grove-goals-panel form,.grove-reflection-panel form { display:grid; gap:8px; margin-top:9px; }
 .grove-goals-panel form label,.grove-reflection-panel form label { display:grid; gap:4px; color:var(--muted); font-size:.64rem; }
-.grove-goals-panel form input,.grove-reflection-panel form textarea { width:100%;min-height:36px;padding:7px;border:1px solid var(--border);border-radius:7px;background:var(--bg);color:var(--text);font:inherit;font-size:.67rem; }
+.grove-goals-panel form input,.grove-reflection-panel form textarea { width:100%;min-height:36px;padding:7px;border:1px solid var(--border);border-radius:7px;background:var(--surface);color:var(--text);font:inherit;font-size:.67rem; }
 .grove-reflection-panel form textarea { resize:vertical; }
 .grove-goals-panel form button,.grove-reflection-panel form button { min-height:40px; display:flex; align-items:center; justify-content:space-between; padding:6px 8px; color:var(--accent);font-size:.67rem; }
 .sr-only { position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0; }
@@ -78,3 +78,4 @@
 .grove-priority-copy { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .grove-priority-copy > span { color: var(--text); }
 .grove-priority-copy small { overflow: hidden; color: var(--muted); font-size: .62rem; line-height: 1.4; text-overflow: ellipsis; }
+

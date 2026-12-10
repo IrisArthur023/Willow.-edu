@@ -121,7 +121,7 @@ export default function WhatsAppNotificationSection() {
     <section className="settings-section-panel">
       <header className="section-panel-header">
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <MessageSquare size={22} style={{ color: 'var(--da-green, #7da87b)' }} />
+          <MessageSquare size={22} style={{ color: 'var(--success)' }} />
           <h2>WhatsApp Notifications</h2>
         </div>
         <p className="section-panel-sub">
@@ -143,7 +143,7 @@ export default function WhatsAppNotificationSection() {
                 type="checkbox"
                 checked={config.enabled}
                 onChange={(e) => setConfig({ ...config, enabled: e.target.checked })}
-                style={{ width: 18, height: 18, accentColor: 'var(--da-amber, #d4a373)' }}
+                style={{ width: 18, height: 18, accentColor: 'var(--accent)' }}
               />
               <span style={{ fontWeight: 600, fontSize: '0.9rem' }}>Enable WhatsApp Notifications</span>
             </label>
@@ -177,7 +177,7 @@ export default function WhatsAppNotificationSection() {
                 type="checkbox"
                 checked={config.notifyOverdue}
                 onChange={(e) => setConfig({ ...config, notifyOverdue: e.target.checked })}
-                style={{ width: 16, height: 16, accentColor: 'var(--da-amber)' }}
+                style={{ width: 16, height: 16, accentColor: 'var(--accent)' }}
               />
               <div>
                 <strong style={{ fontSize: '0.85rem' }}>‼️ Overdue Task Alerts</strong>
@@ -192,7 +192,7 @@ export default function WhatsAppNotificationSection() {
                 type="checkbox"
                 checked={config.notifyUpcoming}
                 onChange={(e) => setConfig({ ...config, notifyUpcoming: e.target.checked })}
-                style={{ width: 16, height: 16, accentColor: 'var(--da-amber)' }}
+                style={{ width: 16, height: 16, accentColor: 'var(--accent)' }}
               />
               <div>
                 <strong style={{ fontSize: '0.85rem' }}>⏰ Upcoming Assignment Reminders</strong>
@@ -207,7 +207,7 @@ export default function WhatsAppNotificationSection() {
                 type="checkbox"
                 checked={config.notifySchedule}
                 onChange={(e) => setConfig({ ...config, notifySchedule: e.target.checked })}
-                style={{ width: 16, height: 16, accentColor: 'var(--da-amber)' }}
+                style={{ width: 16, height: 16, accentColor: 'var(--accent)' }}
               />
               <div>
                 <strong style={{ fontSize: '0.85rem' }}>🗓 Class & Study Block Reminders</strong>
@@ -222,7 +222,7 @@ export default function WhatsAppNotificationSection() {
                 type="checkbox"
                 checked={config.dailySummary}
                 onChange={(e) => setConfig({ ...config, dailySummary: e.target.checked })}
-                style={{ width: 16, height: 16, accentColor: 'var(--da-amber)' }}
+                style={{ width: 16, height: 16, accentColor: 'var(--accent)' }}
               />
               <div>
                 <strong style={{ fontSize: '0.85rem' }}>☀️ Morning Daily Agenda</strong>
@@ -361,9 +361,9 @@ export default function WhatsAppNotificationSection() {
                 marginTop: 14,
                 padding: '12px 16px',
                 borderRadius: 6,
-                background: testResult.success ? 'rgba(125, 168, 123, 0.12)' : 'rgba(214, 140, 120, 0.12)',
-                border: `1px solid ${testResult.success ? 'var(--da-green, #7da87b)' : 'var(--da-rose, #d68c78)'}`,
-                color: testResult.success ? 'var(--da-green, #7da87b)' : 'var(--da-rose, #d68c78)',
+                background: testResult.success ? 'var(--success-bg)' : 'var(--danger-bg)',
+                border: `1px solid ${testResult.success ? 'var(--success)' : 'var(--danger)'}`,
+                color: testResult.success ? 'var(--success)' : 'var(--danger)',
                 fontSize: '0.82rem',
                 display: 'flex',
                 flexDirection: 'column',
@@ -385,7 +385,7 @@ export default function WhatsAppNotificationSection() {
                       display: 'inline-flex',
                       alignItems: 'center',
                       gap: 4,
-                      color: 'var(--da-amber, #d4a373)',
+                      color: 'var(--accent)',
                       textDecoration: 'underline',
                       fontWeight: 500,
                     }}
@@ -404,7 +404,7 @@ export default function WhatsAppNotificationSection() {
             {saving ? 'Saving…' : 'Save WhatsApp Preferences'}
           </button>
           {saveSuccess && (
-            <span style={{ color: 'var(--da-green, #7da87b)', fontSize: '0.85rem', fontWeight: 500 }}>
+            <span style={{ color: 'var(--success)', fontSize: '0.85rem', fontWeight: 500 }}>
               ✓ {saveSuccess}
             </span>
           )}
@@ -413,4 +413,5 @@ export default function WhatsAppNotificationSection() {
     </section>
   )
 }
+
 

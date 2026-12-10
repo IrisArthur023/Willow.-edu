@@ -1,11 +1,9 @@
-import React, { useState, useEffect, useMemo, useReducer, useRef, useCallback } from 'react'
-import { createPortal } from 'react-dom'
+import React, { useState, useEffect, useMemo, useReducer } from 'react'
 import { Link } from 'wouter'
 import { useAuth } from '../AuthContext'
 import { studyApi } from '../services/studyApi'
 import { timeSlotToIso } from '../features/planner/dateTime'
 import { calendarConnectionReducer, initialCalendarState } from '../features/calendar/connectionState'
-import { fetchCurrentWeather, fetchWeeklyWeather } from '../services/weatherApi'
 import NewTaskSheet from '../features/tasks/NewTaskSheet'
 import {
   fetchCalendarColors,
@@ -20,15 +18,6 @@ import {
   LogOut,
   RefreshCw,
   ArrowLeft,
-  Sun,
-  Cloud,
-  CloudSun as CloudSunIcon,
-  CloudRain,
-  CloudSnow,
-  CloudFog,
-  CloudLightning,
-  Wind,
-  Droplets,
 } from 'lucide-react'
 import './ScheduleView.css'
 
@@ -48,11 +37,11 @@ const HOUR_PX = 56
 
 // Calendars shown in the sidebar. Each event maps to one of these keys (see calendarKey).
 const MY_CALENDARS = [
-  { key: 'classes', label: 'Classes', color: '#446955' },
-  { key: 'tasks', label: 'Tasks', color: '#8B968E' },
-  { key: 'study', label: 'Study sessions', color: '#BCBAB1' },
-  { key: 'exams', label: 'Exams', color: '#DF8E82' },
-  { key: 'other', label: 'Other', color: '#9D9C98' },
+  { key: 'classes', label: 'Classes', color: 'var(--event-classes)' },
+  { key: 'tasks', label: 'Tasks', color: 'var(--event-tasks)' },
+  { key: 'study', label: 'Study sessions', color: 'var(--event-study)' },
+  { key: 'exams', label: 'Exams', color: 'var(--event-exams)' },
+  { key: 'other', label: 'Other', color: 'var(--event-other)' },
 ]
 const pad = (n) => String(n).padStart(2, '0')
 const toDateKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
@@ -133,9 +122,9 @@ function getEventChipStyle(ev, calColors = {}) {
   if (ev.colorId && calColors?.event?.[ev.colorId]) {
     const c = calColors.event[ev.colorId]
     return {
-      background: c.background ? `${c.background}4D` : 'rgba(255,255,255,0.08)',
+      background: c.background ? `color-mix(in srgb, ${c.background} 30%, transparent)` : 'var(--accent-subtle)',
       border: '1px solid transparent',
-      color: c.foreground || '#ffffff',
+      color: c.foreground || 'var(--text)',
     }
   }
   const type = ev.type || 'class'
@@ -186,10 +175,10 @@ function getEventChipStyle(ev, calColors = {}) {
 function GoogleIcon({ size = 18 }) {
   return (
     <svg width={size} height={size} viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-      <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
-      <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
-      <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
-      <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+      <path fill="var(--google-red)" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+      <path fill="var(--google-blue)" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+      <path fill="var(--google-yellow)" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+      <path fill="var(--google-green)" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
       <path fill="none" d="M0 0h48v48H0z"/>
     </svg>
   )
@@ -298,218 +287,6 @@ function CalendarAuthGate({ onAuthenticated, onConnecting, uid, initialError = '
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Weather (Temp, Humidity, Wind Gust, Precip, Past & Forecast)
-// ─────────────────────────────────────────────────────────────────────────────
-function useWeather() {
-  const [current, setCurrent] = useState(null)
-  const [weekly, setWeekly] = useState([])
-
-  useEffect(() => {
-    let alive = true
-    Promise.all([fetchCurrentWeather(), fetchWeeklyWeather()])
-      .then(([cur, wk]) => {
-        if (!alive) return
-        setCurrent(cur)
-        setWeekly(wk)
-      })
-      .catch(() => {})
-    return () => { alive = false }
-  }, [])
-
-  return { current, weekly }
-}
-
-function WeatherGlyph({ condition = '', size = 24 }) {
-  const value = condition.toLowerCase()
-  const Icon = /thunder|storm/.test(value) ? CloudLightning
-    : /snow|flurr/.test(value) ? CloudSnow
-      : /rain|drizzle/.test(value) ? CloudRain
-        : /fog|mist/.test(value) ? CloudFog
-          : /cloud|overcast/.test(value) ? (/partly|mostly clear/.test(value) ? CloudSunIcon : Cloud)
-            : Sun
-  return <Icon size={size} strokeWidth={1.6} aria-hidden="true" />
-}
-
-function WeatherWidget({ current, weekly = [] }) {
-  const [tab, setTab] = useState('current') // 'current' | 'past' | 'forecast'
-
-  const todayStr = toDateKey(new Date())
-  const pastDays = useMemo(() => weekly.filter((d) => d.date < todayStr), [weekly, todayStr])
-  const futureDays = useMemo(() => weekly.filter((d) => d.date >= todayStr), [weekly, todayStr])
-
-  return (
-    <div className="cal-weather-panel">
-      {/* Hero Temperature & Condition */}
-      <div className="cal-weather-hero">
-        <div className="cal-weather-temp-row">
-          <span className="cal-weather-hero-temp">
-            {current?.temp != null ? `${current.temp}°` : '39°'}
-          </span>
-          <span className="cal-weather-hero-icon"><WeatherGlyph condition={current?.condition || 'Clear'} size={34} /></span>
-        </div>
-        <div className="cal-weather-hero-cond">
-          {current?.condition || 'Clear'}
-        </div>
-      </div>
-
-      <div className="cal-weather-metrics-grid">
-        <div className="cal-weather-metric-cell">
-          <span className="cal-metric-title">Humidity</span>
-          <span className="cal-metric-val">{current?.humidity != null ? `${current.humidity}%` : '48%'}</span>
-        </div>
-        <div className="cal-weather-metric-cell">
-          <span className="cal-metric-title">Wind Gust</span>
-          <span className="cal-metric-val">{current?.windGustKnots != null ? `${current.windGustKnots} kts` : '12.4 kts'}</span>
-        </div>
-        <div className="cal-weather-metric-cell">
-          <span className="cal-metric-title">Precipitation</span>
-          <span className="cal-metric-val">{current?.precipIntensity != null ? `${current.precipIntensity} mm` : '0.0 mm'}</span>
-        </div>
-      </div>
-
-      {/* Tabs: Now, Last Week, Week Ahead */}
-      <div className="cal-weather-tab-row">
-        {[
-          ['current', 'Now'],
-          ['past', 'Last Week'],
-          ['forecast', 'Week Ahead'],
-        ].map(([key, label]) => (
-          <button
-            key={key}
-            type="button"
-            className={`cal-weather-tab-btn ${tab === key ? 'active' : ''}`}
-            onClick={() => setTab(key)}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-
-      <div className="cal-weather-tab-content">
-        {tab === 'current' && (
-          <div className="cal-weather-summary-text">
-            <span>Current conditions for your study session: calm winds with clear visibility.</span>
-          </div>
-        )}
-
-        {tab === 'past' && (
-          <div className="cal-weather-day-list">
-            {pastDays.slice(-7).map((d) => (
-              <div key={d.date} className="cal-weather-day-item">
-                <span className="cal-w-day-name">
-                  {new Date(d.date + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'short', month: 'numeric', day: 'numeric' })}
-                </span>
-                <span className="cal-w-day-icon"><WeatherGlyph condition={d.condition} size={18} /></span>
-                <span className="cal-w-day-temp">{d.tempMax}° / {d.tempMin}°</span>
-                <span className="cal-w-day-extra"><Droplets size={12} aria-hidden="true" /> {d.humidity}% <Wind size={12} aria-hidden="true" /> {d.windGustKnots}kt</span>
-              </div>
-            ))}
-          </div>
-        )}
-
-        {tab === 'forecast' && (
-          <div className="cal-weather-day-list">
-            {futureDays.slice(0, 7).map((d) => (
-              <div key={d.date} className="cal-weather-day-item">
-                <span className="cal-w-day-name">
-                  {new Date(d.date + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'short', month: 'numeric', day: 'numeric' })}
-                </span>
-                <span className="cal-w-day-icon"><WeatherGlyph condition={d.condition} size={18} /></span>
-                <span className="cal-w-day-temp">{d.tempMax}° / {d.tempMin}°</span>
-                <span className="cal-w-day-extra"><Droplets size={12} aria-hidden="true" /> {d.humidity}% <Wind size={12} aria-hidden="true" /> {d.windGustKnots}kt</span>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-    </div>
-  )
-}
-
-// Compact weather chip — sits in the calendar header; the full panel opens on demand.
-function CompactWeather({ current, weekly = [] }) {
-  const [open, setOpen] = useState(false)
-  const [popoverPosition, setPopoverPosition] = useState(null)
-  const wrapRef = useRef(null)
-  const triggerRef = useRef(null)
-  const popoverRef = useRef(null)
-
-  const updatePopoverPosition = useCallback(() => {
-    const rect = triggerRef.current?.getBoundingClientRect()
-    if (!rect) return
-    const width = Math.min(300, window.innerWidth - 32)
-    const left = Math.max(16, Math.min(rect.right - width, window.innerWidth - width - 16))
-    const estimatedHeight = popoverRef.current?.offsetHeight || 400
-    const below = rect.bottom + 8
-    const top = below + estimatedHeight <= window.innerHeight - 12
-      ? below
-      : Math.max(12, rect.top - estimatedHeight - 8)
-    setPopoverPosition({ top, left })
-  }, [])
-
-  useEffect(() => {
-    if (!open) return undefined
-    function handlePointerDown(event) {
-      if (
-        !wrapRef.current?.contains(event.target) &&
-        !popoverRef.current?.contains(event.target)
-      ) setOpen(false)
-    }
-    function handleKeyDown(event) {
-      if (event.key === 'Escape') setOpen(false)
-    }
-    function handleLayoutChange() { updatePopoverPosition() }
-    document.addEventListener('pointerdown', handlePointerDown)
-    document.addEventListener('keydown', handleKeyDown)
-    window.addEventListener('resize', handleLayoutChange)
-    window.addEventListener('scroll', handleLayoutChange, true)
-    return () => {
-      document.removeEventListener('pointerdown', handlePointerDown)
-      document.removeEventListener('keydown', handleKeyDown)
-      window.removeEventListener('resize', handleLayoutChange)
-      window.removeEventListener('scroll', handleLayoutChange, true)
-    }
-  }, [open, updatePopoverPosition])
-
-  return (
-    <div className="cal-weather-compact" ref={wrapRef}>
-      <button
-        ref={triggerRef}
-        type="button"
-        className={`cal-weather-chip ${open ? 'is-open' : ''}`}
-        onClick={() => {
-          if (!open) updatePopoverPosition()
-          setOpen(prev => !prev)
-        }}
-        aria-expanded={open}
-        aria-haspopup="dialog"
-        aria-controls="calendar-weather-popover"
-        aria-label="Show weather details"
-        title="Weather"
-      >
-        <span className="cal-weather-chip-icon"><WeatherGlyph condition={current?.condition || 'Clear'} size={19} /></span>
-        <span className="cal-weather-chip-temp">{current?.temp != null ? `${current.temp}°` : '39°'}</span>
-        <span className="cal-weather-chip-cond">{current?.condition || 'Clear'}</span>
-      </button>
-
-      {open && popoverPosition && createPortal(
-        <div
-          id="calendar-weather-popover"
-          ref={popoverRef}
-          className="cal-weather-popover"
-          role="dialog"
-          aria-label="Weather details"
-          style={{ position: 'fixed', top: popoverPosition.top, left: popoverPosition.left, right: 'auto', zIndex: 1000 }}
-        >
-          <WeatherWidget current={current} weekly={weekly} />
-        </div>,
-        wrapRef.current?.closest('.cd-page') || document.body,
-      )}
-    </div>
-  )
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
 // Sidebar mini month: Monday-first, dots on days that have events
 // ─────────────────────────────────────────────────────────────────────────────
 function SidebarMiniCal({ selectedDate, onSelect, currentDate, eventDates }) {
@@ -592,7 +369,6 @@ function SidebarMiniCal({ selectedDate, onSelect, currentDate, eventDates }) {
 export default function ScheduleView() {
   const { user } = useAuth()
   const uid = user?.uid || user?.id
-  const { current: weatherCurrent, weekly: weatherWeekly } = useWeather()
 
   // Verify Google Calendar through the backend; the planner remains usable offline.
   const [calendarState, dispatchCalendar] = useReducer(calendarConnectionReducer, initialCalendarState)
@@ -788,7 +564,7 @@ export default function ScheduleView() {
         id: `task-${task.id}`,
         taskId: task.id,
         title: task.title || task.name,
-        notes: task.notes || task.description || '',
+        description: task.notes || task.description || '',
         type: 'task',
         source: 'task',
         date,
@@ -973,7 +749,7 @@ export default function ScheduleView() {
       day: event.day || 'Monday',
       timeSlot: event.timeSlot || '9:00 AM - 10:00 AM',
       type: event.type || 'class',
-      notes: event.notes || '',
+      notes: event.description || event.notes || '',
       colorId: event.colorId || '',
     })
     setModalOpen(true)
@@ -1030,6 +806,7 @@ export default function ScheduleView() {
       timeSlot: formData.timeSlot,
       type: formData.type,
       notes: formData.notes.trim() || null,
+      description: formData.notes.trim(),
       colorId: formData.colorId || null,
       start,
       end,
@@ -1142,7 +919,7 @@ export default function ScheduleView() {
   return (
     <div className="cd-page" aria-label="Interactive Calendar">
 
-      {/* ── Header: back, title, today, arrows, range, weather, search, view ── */}
+      {/* ── Header: back, title, today, arrows, range, search, view ── */}
       <header className="cd-header">
         <Link href="/" className="cd-icon-btn" aria-label="Back to Planner" title="Back to Planner">
           <ArrowLeft size={20} />
@@ -1154,7 +931,6 @@ export default function ScheduleView() {
         <h2 className="cd-range" aria-live="polite">{rangeTitle}</h2>
 
         <div className="cd-header-right">
-          <CompactWeather current={weatherCurrent} weekly={weatherWeekly} />
           <label className="cd-search">
             <Search size={16} aria-hidden="true" />
             <input
@@ -1336,6 +1112,9 @@ export default function ScheduleView() {
                             title={`${ev.title} (${ev.timeSlot || formatEventTime(ev)})`}
                           >
                             <span className="cd-ev-title">{ev.title}</span>
+                            {(ev.source === 'task' ? ev.description : (ev.description || ev.notes)) && (
+                              <span className="cd-ev-description">{ev.source === 'task' ? ev.description : (ev.description || ev.notes)}</span>
+                            )}
                             {height >= 44 && formatEventTime(ev) && <span className="cd-ev-time">{formatEventTime(ev)}</span>}
                           </button>
                         )
@@ -1578,7 +1357,7 @@ export default function ScheduleView() {
                 <div className="cal-color-picker-grid">
                   <span
                     className={`cal-color-circle ${!formData.colorId ? 'active' : ''}`}
-                    style={{ background: '#516d84' }}
+                    style={{ background: 'var(--info)' }}
                     title="Default"
                     onClick={() => setFormData({ ...formData, colorId: '' })}
                   />
@@ -1646,3 +1425,4 @@ export default function ScheduleView() {
     </div>
   )
 }
+

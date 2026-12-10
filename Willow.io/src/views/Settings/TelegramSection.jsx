@@ -43,11 +43,12 @@ export default function TelegramSection() {
         {!status?.configured && <p className="field-hint">The server administrator needs to configure the Telegram bot token and webhook secret.</p>}
         {code && <div role="status" style={{ marginTop: 14 }}><p>{message}</p><code style={{ fontSize: '1.1rem', userSelect: 'all' }}>/start {code}</code></div>}
         {status?.connected && <button className="btn-primary" type="button" onClick={sendTest} disabled={busy}><Send size={15} /> Send test notification</button>}
-        {status?.connected && <p style={{ color: 'var(--da-green, #7da87b)' }}><CheckCircle size={15} /> Connected</p>}
+        {status?.connected && <p style={{ color: 'var(--success)' }}><CheckCircle size={15} /> Connected</p>}
         {message && !code && <p role="status">{message}</p>}
-        {error && <p role="alert" style={{ color: 'var(--da-rose, #d68c78)' }}>{error}</p>}
+        {error && <p role="alert" style={{ color: 'var(--danger)' }}>{error}</p>}
         {code && <button type="button" className="btn-primary" style={{ marginTop: 12 }} onClick={refresh}>I have sent the code</button>}
       </div>
     </section>
   )
 }
+

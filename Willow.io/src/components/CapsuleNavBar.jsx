@@ -1,24 +1,22 @@
 import { useState, useRef, useEffect } from 'react'
 import { Link, useLocation } from 'wouter'
 import { useAuth } from '../AuthContext'
-import { useTheme } from '../theme'
 import { studyApi } from '../services/studyApi'
 import Avatar from './Avatar'
-import { GroveIcon } from './GroveLogo'
 import {
   Settings,
   LifeBuoy,
   LogOut,
   Download,
-  ChevronDown,
-  Sun,
-  Moon,
   House,
   CalendarDays,
-  Grid2X2,
+  BookOpen,
+  Compass,
   X,
   ExternalLink,
   ArrowUpRight,
+  UserRound,
+  Grid2X2,
 } from 'lucide-react'
 import {
   SiGmail,
@@ -34,10 +32,8 @@ import {
 
 export default function CapsuleNavBar() {
   const { user, logout } = useAuth()
-  const { theme, toggleTheme } = useTheme()
   const [location] = useLocation()
   const [menuOpen, setMenuOpen] = useState(false)
-  const [navOpen, setNavOpen] = useState(true)
   const [appsOpen, setAppsOpen] = useState(false)
   const [meetingLink, setMeetingLink] = useState('')
   const [meetingError, setMeetingError] = useState('')
@@ -78,9 +74,10 @@ export default function CapsuleNavBar() {
   }
 
   const navLinks = [
-    { href: '/', label: 'Planner', Icon: House },
+    { href: '/', label: 'Home', Icon: House },
+    { href: '/encyclopedia', label: 'Research', Icon: Compass },
     { href: '/calendar', label: 'Calendar', Icon: CalendarDays },
-    { href: '/settings/profile', label: 'Settings', Icon: Settings },
+    { href: '/study', label: 'Study', Icon: BookOpen },
   ]
 
   const googleApps = [
@@ -100,86 +97,57 @@ export default function CapsuleNavBar() {
   const isCurrent = (href) => {
     if (href === '/') return location === '/' || location === '/planner'
     if (href === '/calendar') return location.startsWith('/calendar') || location.startsWith('/tasks') || location.startsWith('/schedule')
-    if (href === '/settings/profile') return location.startsWith('/settings')
+    if (href === '/settings/profile') return location.startsWith('/settings/profile')
     return location.startsWith(href)
   }
 
   return (
-    <header className="capsule-nav-wrapper" role="banner">
-      <nav className={`capsule-nav${navOpen ? '' : ' capsule-nav--collapsed'}`} aria-label="Main navigation">
-        {/* Logo button — click to toggle the nav open/closed */}
-        <button
-          type="button"
-          className={`capsule-emblem${navOpen ? '' : ' capsule-emblem--active'}`}
-          onClick={() => setNavOpen(prev => !prev)}
-          title={navOpen ? 'Collapse navigation' : 'Expand navigation'}
-          aria-label={navOpen ? 'Collapse navigation' : 'Expand navigation'}
-          aria-expanded={navOpen}
-        >
-          <GroveIcon className="capsule-mark" size={28} />
-        </button>
-
-        {/* Center navigation links — hidden when collapsed */}
-        <ul className={`capsule-links${navOpen ? '' : ' capsule-links--hidden'}`} role="list" aria-hidden={!navOpen}>
+    <header className={`capsule-nav-wrapper${location === '/' ? ' capsule-nav-wrapper--left' : ''}`} role="banner">
+      <nav className={`capsule-nav capsule-nav--bottom${location === '/' ? ' capsule-nav--left' : ''}`} aria-label="Main navigation">
+        <svg className="capsule-nav-surface" viewBox="0 0 560 124" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M25 1 H222 C245 1 246 24 280 24 C314 24 315 1 338 1 H535 Q559 1 559 25 V99 Q559 123 535 123 H25 Q1 123 1 99 V25 Q1 1 25 1 Z" fill="var(--surface)" stroke="var(--border)" strokeWidth="2" />
+        </svg>
+        <ul className="capsule-links" role="list">
           {navLinks.map(({ href, label, Icon }) => {
             const active = isCurrent(href)
             return (
-              <li key={href} role="listitem">
+              <li key={href} role="listitem" className={href === '/calendar' ? 'capsule-nav-calendar-slot' : undefined}>
                 <Link
                   href={href}
-                  className={`capsule-link ${active ? 'active' : ''}`}
+                  className={`capsule-link${active ? ' active' : ''}${href === '/calendar' ? ' capsule-link--calendar' : ''}`}
                   onClick={() => setAppsOpen(false)}
                   aria-current={active ? 'page' : undefined}
-                  tabIndex={navOpen ? undefined : -1}
                   title={label}
                 >
-                  {Icon && <Icon size={14} aria-hidden="true" />}
-                  {label}
+                  {Icon && <Icon size={18} aria-hidden="true" />}
+                  <span>{label}</span>
                 </Link>
               </li>
             )
           })}
-          <li role="listitem">
-            <button type="button" className={`capsule-link${appsOpen ? ' active' : ''}`} onClick={() => { setMenuOpen(false); setAppsOpen(true) }} aria-expanded={appsOpen} aria-haspopup="dialog" tabIndex={navOpen ? undefined : -1} title="Apps">
-              <Grid2X2 size={14} aria-hidden="true" /> Apps
-            </button>
-          </li>
         </ul>
+        <span className="capsule-home-indicator" aria-hidden="true" />
 
-        {/* Right user pill chip — hidden when collapsed */}
-        <div className={`capsule-user-container${navOpen ? '' : ' capsule-user-container--hidden'}`} ref={menuRef} aria-hidden={!navOpen}>
+        <div className="capsule-user-container capsule-profile-slot" ref={menuRef}>
           <button
             type="button"
-            className="capsule-theme-btn"
-            onClick={() => {
-              setMenuOpen(false)
-              toggleTheme()
-            }}
-            aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} tone`}
-            title={`Switch to ${theme === 'light' ? 'dark' : 'light'} tone`}
-          >
-            {theme === 'light' ? <Moon size={15} /> : <Sun size={15} />}
-          </button>
-
-          <button
-            type="button"
-            className="capsule-user-pill"
+            className={`capsule-link capsule-profile-trigger${isCurrent('/settings/profile') ? ' active' : ''}`}
             onClick={() => setMenuOpen(prev => !prev)}
             aria-expanded={menuOpen}
             aria-haspopup="true"
+            aria-current={isCurrent('/settings/profile') ? 'page' : undefined}
             aria-label={`User menu for ${userName}`}
             title={`${userName} (${userEmail})`}
           >
-            <Avatar user={user} size={26} className="capsule-avatar" />
-            <span className="capsule-user-name">{userName}</span>
-            <ChevronDown size={14} className={`capsule-chevron ${menuOpen ? 'rotated' : ''}`} />
+            <UserRound size={18} aria-hidden="true" />
+            <span>Profile</span>
           </button>
 
           {/* Quiet menu dropdown */}
           {menuOpen && (
             <div className="capsule-menu-dropdown" role="menu">
               <div className="menu-header">
-                {/* Larger avatar with camera overlay — links to Profile settings */}
+                {/* Larger avatar with camera overlay - links to Profile settings */}
                 <Link
                   href="/settings/profile"
                   className="menu-avatar-link"
@@ -207,10 +175,24 @@ export default function CapsuleNavBar() {
                 className="menu-item"
                 role="menuitem"
                 onClick={() => setMenuOpen(false)}
+                aria-current={isCurrent('/settings/profile') ? 'page' : undefined}
               >
                 <Settings size={15} />
                 <span>Profile & preferences</span>
               </Link>
+              <Link href="/settings" className="menu-item" role="menuitem" onClick={() => setMenuOpen(false)}>
+                <Settings size={15} />
+                <span>Settings</span>
+              </Link>
+              <button
+                type="button"
+                className="menu-item"
+                role="menuitem"
+                onClick={() => { setMenuOpen(false); setAppsOpen(true) }}
+              >
+                <Grid2X2 size={15} />
+                <span>Apps</span>
+              </button>
               <Link
                 href="/settings/support"
                 className="menu-item"

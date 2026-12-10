@@ -1,11 +1,11 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ArrowRight, ArrowUp, ArrowUpRight, BookOpen, Sparkles } from 'lucide-react'
 import { featureApi } from '../../services/featureApi'
 import '../featureStyles.css'
 import './encyclopedia.css'
 
 export default function EncyclopediaView() {
-  const [prompt, setPrompt] = useState('')
+  const [prompt, setPrompt] = useState(() => new URLSearchParams(window.location.search).get('q') || '')
   const [mode, setMode] = useState('lookup')
   const [results, setResults] = useState([])
   const [entry, setEntry] = useState(null)
@@ -20,6 +20,17 @@ export default function EncyclopediaView() {
     catch (requestError) { setResults([]); setError(requestError.message) }
     finally { setBusy(false) }
   }
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    const initialQuery = params.get('q')?.trim()
+    if (!initialQuery) return undefined
+    let active = true
+    featureApi.searchEncyclopedia(initialQuery)
+      .then(list => { if (active) { setResults(list); setSearched(true) } })
+      .catch(requestError => { if (active) { setResults([]); setError(requestError.message); setSearched(true) } })
+    return () => { active = false }
+  }, [])
 
   async function openEntry(result) {
     setBusy(true); setError(''); setAnswer(null)

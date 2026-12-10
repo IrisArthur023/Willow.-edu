@@ -39,7 +39,7 @@ function validateTask(data, existing = {}) {
 }
 
 function calendarReturnUrl(status, origin, returnPath = '/onboarding', reason = '') {
-  const base = (origin || process.env.FRONTEND_URL || 'http://localhost:5174').replace(/\/$/, '')
+  const base = (origin || process.env.FRONTEND_URL || 'http://localhost:5174').trim().replace(/^["']|["']$/g, '').replace(/\/$/, '')
   const safePath = returnPath && returnPath.startsWith('/') ? returnPath : `/${returnPath || 'onboarding'}`
   const url = new URL(safePath, base)
   url.searchParams.set('calendar', status)
@@ -354,7 +354,7 @@ router.post('/calendar/connect', (req, res) => {
     const { clientId, redirectUri } = getGoogleOAuthConfig()
     const state = randomBytes(32).toString('hex')
 
-    let returnOrigin = (process.env.FRONTEND_URL || 'http://localhost:5174').replace(/\/$/, '')
+    let returnOrigin = (process.env.FRONTEND_URL || 'http://localhost:5174').trim().replace(/^["']|["']$/g, '').replace(/\/$/, '')
     let returnPath = '/onboarding'
     if (req.headers.referer) {
       try {
@@ -483,6 +483,7 @@ router.post('/calendar/sync', async (req, res) => {
           db.createCalendarEvent(req.user.id, {
             id: gId,
             title: item.summary,
+            description: item.description || '',
             type: 'class',
             start,
             end,

@@ -8,17 +8,13 @@ const ScheduleView = React.lazy(() => import('./views/ScheduleView'))
 const HomeView = React.lazy(() => import('./views/HomeView'))
 const EncyclopediaView = React.lazy(() => import('./features/encyclopedia/EncyclopediaView'))
 const StudyToolsView = React.lazy(() => import('./features/study/StudyToolsView'))
-const PodsView = React.lazy(() => import('./features/pods/PodsView'))
 const NotionMeetingNotesView = React.lazy(() => import('./features/notion/NotionMeetingNotesView'))
 const NotesView = React.lazy(() => import('./views/NotesView'))
 const OnboardingView = React.lazy(() => import('./views/OnboardingView'))
 const PersonalDetailsView = React.lazy(() => import('./views/PersonalDetailsView'))
 
-const CALENDAR_ROUTE = /^\/(calendar|planner|tasks|schedule|notes)(\/|$)/
-
 export default function App() {
   const [location, setLocation] = useLocation()
-  const isCalendar = CALENDAR_ROUTE.test(location)
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
@@ -45,11 +41,11 @@ export default function App() {
   }, [setLocation])
 
   return (
-    <div className="app-layout">
-      {!isCalendar && <CapsuleNavBar />}
+    <div className={`app-layout${location === '/' ? ' app-layout--home' : ''}`}>
+      <CapsuleNavBar />
 
       <main className="app-main" id="main-content">
-        <Suspense fallback={<div className="view-loading" role="status">Opening Grove…</div>}>
+        <Suspense fallback={<div className="view-loading" role="status">Opening Grove.</div>}>
           <Switch>
 
           {/* Settings */}
@@ -58,7 +54,7 @@ export default function App() {
           <Route path="/onboarding" component={OnboardingView} />
           <Route path="/encyclopedia" component={EncyclopediaView} />
           <Route path="/study" component={StudyToolsView} />
-          <Route path="/pods" component={PodsView} />
+          <Route path="/pods"><Redirect to="/notion" replace /></Route>
           <Route path="/notion" component={NotionMeetingNotesView} />
           <Route path="/notes"  component={NotesView} />
 
@@ -67,14 +63,14 @@ export default function App() {
             <Redirect to="/settings/profile" replace />
           </Route>
 
-          {/* All planner / calendar routes → ScheduleView */}
+          {/* All planner / calendar routes  ScheduleView */}
           <Route path="/planner"  component={ScheduleView} />
           <Route path="/calendar" component={ScheduleView} />
           <Route path="/tasks"    component={ScheduleView} />
           <Route path="/schedule" component={ScheduleView} />
           <Route path="/"         component={HomeView} />
 
-          {/* Unknown pages → calendar */}
+          {/* Unknown pages  calendar */}
           <Route>
             <Redirect to="/" replace />
           </Route>

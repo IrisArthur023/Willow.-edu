@@ -1,0 +1,26 @@
+.home-weather {
+  width: 100%;
+  max-width: 440px;
+  padding: 18px;
+  border: 1px solid var(--gu-line);
+  border-radius: 16px;
+  background: var(--gu-surface);
+  color: var(--gu-text);
+}
+.home-weather-heading { margin-bottom: 12px; color: var(--gu-text-strong); font: 400 1.15rem var(--gu-font-hand); }
+.home-weather-current { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+.home-weather-condition { display: flex; align-items: center; gap: 10px; color: var(--gu-accent); }
+.home-weather-current strong { color: var(--gu-text-strong); font: 400 2.5rem var(--gu-font-hand); }
+.home-weather-metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 10px 4px; border: 1px solid var(--gu-line); border-radius: 10px; text-align: center; }
+.home-weather-metrics span { display: flex; flex-direction: column; gap: 3px; color: var(--gu-text-strong); font-size: .82rem; font-weight: 600; }
+.home-weather-metrics small { color: var(--gu-muted); font-size: .62rem; text-transform: uppercase; }
+.home-weather-tabs { display: flex; gap: 4px; margin: 12px 0 8px; padding: 3px; border: 1px solid var(--gu-line); border-radius: 10px; }
+.home-weather-tabs button { flex: 1; padding: 6px 4px; border: 0; border-radius: 7px; background: transparent; color: var(--gu-muted); font: inherit; font-size: .74rem; cursor: pointer; }
+.home-weather-tabs button.active { background: var(--gu-accent); color: var(--gu-on-accent); }
+.home-weather-summary { margin: 8px 0 0; color: var(--gu-muted); text-align: center; font-size: .82rem; }
+.home-weather-days { display: flex; flex-direction: column; gap: 5px; max-height: 180px; overflow: auto; }
+.home-weather-day { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 6px 8px; border-radius: 8px; background: color-mix(in srgb, var(--gu-surface) 75%, var(--gu-line)); font-size: .73rem; }
+.home-weather-day svg { flex: none; color: var(--gu-accent); }
+.home-weather-day small { display: inline-flex; align-items: center; gap: 3px; color: var(--gu-muted); }
+@media (max-width: 760px) { .home-weather { max-width: none; } }
+

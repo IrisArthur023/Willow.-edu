@@ -3,7 +3,7 @@
 .pods-tools-grid h2,.pod-deadline-form h2 { margin:6px 0 11px; color:var(--text-h); font:400 1.25rem "Playfair Display",Georgia,serif; }
 .pods-form { display:grid; gap:9px; }
 .pods-form label,.pod-deadline-form label { display:grid; gap:5px; color:var(--muted); font-size:.7rem; }
-.pods-form input,.pods-form textarea,.pod-deadline-form input { min-height:40px; padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--text); font:inherit; font-size:.76rem; }
+.pods-form input,.pods-form textarea,.pod-deadline-form input { min-height:40px; padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:var(--surface); color:var(--text); font:inherit; font-size:.76rem; }
 .pods-form textarea { resize:vertical; }
 .pods-list { width:100%; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
 .pod-card { display:flex; flex-direction:column; gap:10px; }
@@ -23,3 +23,5 @@
 .pod-session-banner button { min-height:40px; padding:6px 9px; background:var(--accent); color:var(--on-accent); font-size:.69rem; }
 .pods-message { color:var(--accent); font-size:.73rem; }
 @media(max-width:650px) { .pods-page { padding:8px 0 25px; }.pods-tools-grid,.pods-list { grid-template-columns:1fr; }.pod-session-banner { left:8px; right:8px; bottom:72px; justify-content:space-between; flex-wrap:wrap; } }
+
+

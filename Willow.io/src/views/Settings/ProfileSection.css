@@ -44,7 +44,7 @@
 .profile-settings-page .profile-photo-circle { cursor: pointer; }
 .profile-settings-page .profile-activity { margin-top: 24px; }
 .profile-activity-summary { display: flex; align-items: baseline; gap: 12px; margin: 14px 0 20px; color: var(--muted); font-size: 1.05rem; }
-.profile-activity-summary strong { color: var(--accent-text); font: 400 3.4rem var(--gu-font-hand, cursive); }
+.profile-activity-summary strong { color: var(--accent); font: 400 3.4rem var(--gu-font-hand, cursive); }
 .profile-heatmap-wrap { overflow-x: auto; padding-bottom: 4px; }
 .profile-heatmap-months, .profile-heatmap { display: grid; grid-template-columns: 22px repeat(16, minmax(12px, 1fr)); gap: 4px; min-width: 360px; }
 .profile-heatmap-months { margin-bottom: 7px; color: var(--muted); font: 400 .8rem var(--gu-font-body, Georgia, serif); text-align: center; }
@@ -69,27 +69,11 @@
 .profile-settings-page .settings-form .form-group { margin-top: 18px; }
 .profile-settings-page .form-label { color: var(--muted); font: 400 1.1rem var(--gu-font-hand, cursive); }
 .profile-settings-page .form-input,
-.profile-settings-page .form-select { min-height: 58px; padding: 13px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-sunk); color: var(--text-h); font: 400 1rem var(--gu-font-body, Georgia, serif); }
+.profile-settings-page .form-select { min-height: 58px; padding: 13px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--text-h); font: 400 1rem var(--gu-font-body, Georgia, serif); }
 .profile-settings-page .day-chip { min-height: 46px; padding: 9px 14px; border-radius: 16px; font: 400 1rem var(--gu-font-hand, cursive); }
 .profile-settings-page .settings-save-row { padding-top: 26px; }
 .profile-settings-page .signout-block { margin-top: 26px; }
 
-:root[data-theme="dark"] .settings-shell:has(.profile-settings-page),
-:root[data-theme="dark"] .settings-shell:has(.profile-settings-page) .settings-content { color: var(--text); }
-:root[data-theme="dark"] .profile-settings-page .section-panel-header h2,
-:root[data-theme="dark"] .profile-settings-page .settings-block h3,
-:root[data-theme="dark"] .profile-settings-page .profile-activity h3,
-:root[data-theme="dark"] .profile-settings-page .profile-username,
-:root[data-theme="dark"] .profile-settings-page .profile-activity-stats strong { color: var(--text-h); }
-:root[data-theme="dark"] .profile-settings-page .section-panel-sub,
-:root[data-theme="dark"] .profile-settings-page .profile-email,
-:root[data-theme="dark"] .profile-settings-page .profile-activity-summary,
-:root[data-theme="dark"] .profile-settings-page .profile-activity-stats div,
-:root[data-theme="dark"] .profile-settings-page .profile-activity-note,
-:root[data-theme="dark"] .profile-settings-page .form-label { color: var(--muted); }
-:root[data-theme="dark"] .profile-settings-page .form-input,
-:root[data-theme="dark"] .profile-settings-page .form-select { border-color: var(--line); background: var(--surface-sunk); color: var(--text); }
-:root[data-theme="dark"] .profile-settings-page .profile-photo-btn.ghost { border-color: var(--line); color: var(--muted); background: transparent; }
 
 @media (max-width: 700px) {
   .settings-shell:has(.profile-settings-page) { width: 100%; padding: 0; }
@@ -110,13 +94,12 @@
 .profile-schedule-upload button { width: 100%; min-height: 62px; display: flex; align-items: center; justify-content: center; gap: 10px; border: 1px dashed var(--line); border-radius: 14px; color: var(--text); background: transparent; font: 400 1rem var(--gu-font-body, Georgia, serif); cursor: pointer; }
 .profile-schedule-upload > span { display: block; margin-top: 8px; color: var(--muted); font-size: .85rem; }
 .profile-settings-page .profile-schedule-text { width: 100%; resize: vertical; }
-.profile-save-error { color: #e08b82; font-size: .9rem; }
+.profile-save-error { color: var(--danger); font-size: .9rem; }
 .profile-settings-page {
   --gu-font-hand: "Bradley Hand ITC", "Bradley Hand", "Segoe Print", "Comic Sans MS", cursive;
   --gu-font-body: "Book Antiqua", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
 }
-:root[data-theme="dark"] .app-layout:has(.profile-settings-page),
-:root[data-theme="dark"] .app-layout:has(.profile-settings-page) .app-main { background: var(--bg); }
+
 .profile-slides-upload { display: grid; gap: 10px; margin-top: 20px; }
 .profile-slides-upload .form-label span { font: 400 .85rem var(--gu-font-body, Georgia, serif); }
 .profile-slides-upload button { width: 100%; min-height: 58px; display: flex; align-items: center; justify-content: center; gap: 10px; border: 1px dashed var(--line); border-radius: 14px; color: var(--text); background: transparent; font: 400 1rem var(--gu-font-body, Georgia, serif); cursor: pointer; }
@@ -133,15 +116,14 @@
 .profile-heatmap-week { grid-template-rows: repeat(7, 1fr); gap: 6px; }
 .profile-heatmap-weekdays { min-height: 100%; font-size: .7rem; }
 .profile-heatmap-day { display: block; min-width: 0; border: 1px solid color-mix(in srgb, var(--text) 8%, transparent); border-radius: 5px; transition: transform .14s ease, box-shadow .14s ease, filter .14s ease; }
-.profile-heatmap-day:hover { z-index: 1; transform: scale(1.13); filter: brightness(1.13); box-shadow: 0 2px 9px rgba(0,0,0,.2); }
+.profile-heatmap-day:hover { z-index: 1; transform: scale(1.13); filter: brightness(1.13); box-shadow: 0 2px 9px color-mix(in srgb, var(--surface-sunk) 20%, transparent); }
 .profile-heatmap-day.is-today { outline: 2px solid var(--text-h); outline-offset: 2px; }
 .profile-activity-legend { gap: 7px; margin-top: 14px; }
 .profile-activity-legend i { width: 15px; height: 15px; border-radius: 4px; }
 .profile-activity-stats { margin: 24px 0 20px; }
 .profile-activity-stats div { gap: 5px; }
 .profile-activity-note { max-width: 70ch; margin: 0; }
-:root[data-theme="light"] .profile-heatmap-day { border-color: color-mix(in srgb, var(--text) 9%, transparent); }
-:root[data-theme="light"] .profile-heatmap-day.is-today { outline-color: var(--accent); }
+
 @media (max-width: 700px) {
   .profile-heatmap-months,
   .profile-heatmap { min-width: 360px; column-gap: 5px; }
@@ -156,3 +138,6 @@
 }
 .profile-settings-page .profile-photo-btn.primary { border: 1px solid var(--line); color: var(--text-on-accent); background: var(--accent); }
 .profile-settings-page .profile-photo-btn.primary:hover { background: var(--accent-2); }
+
+
+

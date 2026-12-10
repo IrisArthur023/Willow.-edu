@@ -21,7 +21,7 @@ const googleSignInRedirect = () => {
   const cfg = getGoogleOAuthConfig()
   return cfg.signInRedirectUri || 'http://localhost:5000/api/auth/google/callback'
 }
-const frontendUrl = () => (process.env.FRONTEND_URL || 'http://localhost:5174').replace(/\/$/, '')
+const frontendUrl = () => (process.env.FRONTEND_URL || 'http://localhost:5174').trim().replace(/^["']|["']$/g, '').replace(/\/$/, '')
 
 // Simple email format check
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/

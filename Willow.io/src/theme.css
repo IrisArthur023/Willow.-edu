@@ -18,12 +18,11 @@
   --gu-line: var(--line);
   --gu-line-strong: var(--border-2);
   --gu-accent: var(--accent);
-  --gu-accent-text: var(--accent-text);
   --gu-accent-hover: var(--accent-2);
   --gu-accent-soft: var(--accent-subtle);
   --gu-on-accent: var(--on-accent);
   --gu-danger: var(--red);
-  --gu-focus: var(--accent);
+  --gu-focus: var(--focus);
 
   font-family: var(--gu-font-body);
   color: var(--gu-text);
@@ -126,7 +125,7 @@
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  color: var(--gu-accent-text);
+  color: var(--gu-accent);
 }
 
 .gu-brand img {
@@ -180,7 +179,7 @@
   font-family: var(--gu-font-body);
   font-size: 1rem;
   color: var(--gu-text-strong);
-  background: var(--gu-surface-sunk);
+  background: var(--gu-surface);
   border: 1px solid var(--gu-line);
   border-radius: 12px;
   padding: 12px 14px;
@@ -373,9 +372,9 @@
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: #ffffff;
+  background: var(--white);
   transition: transform 0.16s ease;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--surface-sunk) 25%, transparent);
 }
 
 .gu-switch[aria-checked="true"]::after {
@@ -497,7 +496,7 @@
 .gu-file-name button {
   background: none;
   border: 0;
-  color: var(--gu-accent-text);
+  color: var(--gu-accent);
   font-family: var(--gu-font-body);
   font-size: 0.9rem;
   text-decoration: underline;
@@ -620,13 +619,13 @@
   cursor: pointer;
   font-family: var(--gu-font-body);
   font-size: 1rem;
-  color: var(--gu-accent-text);
+  color: var(--gu-accent);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 
 .gu-link:hover {
-  color: var(--gu-text-strong);
+  color: var(--gu-accent-hover);
 }
 
 .gu-link:disabled {
@@ -657,3 +656,4 @@
     scroll-behavior: auto !important;
   }
 }
+

@@ -342,7 +342,7 @@ export default function NotionMeetingNotesView() {
       {/* Hero header with white rounded Notion tile */}
       <header className="notion-hero">
         <div className="notion-hero-badge" aria-hidden="true">
-          <SiNotion size={34} color="#171717" />
+          <SiNotion size={34} color="var(--overlay-dark)" />
         </div>
         <div className="notion-hero-copy">
           <h1>{isConnected ? 'Notion Workspace' : 'Connect Notion'}</h1>
@@ -799,3 +799,5 @@ export default function NotionMeetingNotesView() {
     </main>
   )
 }
+
+

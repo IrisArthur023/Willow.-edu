@@ -1,0 +1,206 @@
+/* ============================================================
+   Grove unified colour tokens
+   Willow cream and sage are the light palette. The dark palette
+   keeps the same sage, violet, sky and terracotta accents.
+   ============================================================ */
+
+:root {
+  color-scheme: light;
+
+  /* Core palette */
+  --bg: #F5F3EE;
+  --surface: #FFFFFF;
+  --border: #DEDBD3;
+  --text: #373733;
+  --muted: #77766F;
+  --accent: #47765F;
+  --accent-text: #FFFFFF;
+  --accent-hover: #315F49;
+  --focus: #47765F;
+
+  /* Surfaces and borders */
+  --surface-2: #E6EEE9;
+  --surface-raised: #FFFFFF;
+  --surface-sunk: #EEECE6;
+  --border-strong: #C9C5BB;
+
+  /* Willow home palette accents */
+  --sage-soft: #E6EEE9;
+  --violet: #765397;
+  --violet-soft: #ECE8F2;
+  --sky: #2B7B9B;
+  --terracotta: #B56528;
+  --wind-down: #A74443;
+  --avatar-warm: #DFC393;
+
+  /* Semantic status */
+  --success: #47765F;
+  --success-bg: color-mix(in srgb, var(--success) 14%, transparent);
+  --warning: #B56528;
+  --warning-bg: color-mix(in srgb, var(--warning) 14%, transparent);
+  --danger: #A74443;
+  --danger-bg: color-mix(in srgb, var(--danger) 12%, transparent);
+  --info: #2B7B9B;
+  --info-bg: color-mix(in srgb, var(--info) 12%, transparent);
+
+  /* Event palette (display only - stored data is untouched) */
+  --event-classes: #47765F;
+  --event-classes-bg: color-mix(in srgb, var(--event-classes) 14%, transparent);
+  --event-classes-ink: #315F49;
+  --event-tasks: #2B7B9B;
+  --event-tasks-bg: color-mix(in srgb, var(--event-tasks) 14%, transparent);
+  --event-tasks-ink: #245B70;
+  --event-study: #765397;
+  --event-study-bg: color-mix(in srgb, var(--event-study) 14%, transparent);
+  --event-study-ink: #594275;
+  --event-exams: #A74443;
+  --event-exams-bg: color-mix(in srgb, var(--event-exams) 14%, transparent);
+  --event-exams-ink: #7D3837;
+  --event-other: #B56528;
+  --event-other-bg: color-mix(in srgb, var(--event-other) 14%, transparent);
+  --event-other-ink: #81491E;
+
+  /* Legacy event aliases */
+  --event-exam-bg: var(--event-exams-bg);
+  --event-exam-text: var(--event-exams-ink);
+  --event-meeting-bg: var(--event-tasks-bg);
+  --event-meeting-text: var(--event-tasks-ink);
+  --event-break-bg: var(--event-other-bg);
+  --event-break-text: var(--event-other-ink);
+  --event-default-bg: var(--event-other-bg);
+  --event-default-text: var(--event-other-ink);
+
+  /* Activity heat scale */
+  --activity-0: var(--surface-sunk);
+  --activity-1: color-mix(in srgb, var(--accent) 22%, var(--surface-sunk));
+  --activity-2: color-mix(in srgb, var(--accent) 45%, var(--surface-sunk));
+  --activity-3: color-mix(in srgb, var(--accent) 70%, var(--surface-sunk));
+  --activity-4: var(--accent);
+
+  /* Component aliases (kept so existing components share one palette) */
+  --panel: var(--surface);
+  --line: var(--border);
+  --beige: var(--border);
+  --sage: var(--accent);
+  --mint: var(--surface-2);
+  --bg-2: var(--surface);
+  --bg-3: var(--surface-raised);
+  --bg-4: var(--surface-sunk);
+  --border-2: var(--border-strong);
+  --text-2: var(--text);
+  --text-h: var(--text);
+  --on-accent: var(--accent-text);
+  --text-on-accent: var(--accent-text);
+  --accent-2: var(--accent-hover);
+  --accent-glow: color-mix(in srgb, var(--accent) 22%, transparent);
+  --accent-subtle: color-mix(in srgb, var(--accent) 10%, transparent);
+  --green: var(--success);
+  --red: var(--danger);
+
+  /* Overlays and shadows */
+  --overlay-dark: #000000;
+  --white: #FFFFFF;
+  --shadow-sm: 0 1px 3px color-mix(in srgb, var(--overlay-dark) 12%, transparent);
+  --shadow: 0 8px 26px color-mix(in srgb, var(--overlay-dark) 14%, transparent);
+  --shadow-accent: 0 4px 18px color-mix(in srgb, var(--accent) 20%, transparent);
+
+  /* Brand colours (Google sign-in / calendar) */
+  --google-red: #EA4335;
+  --google-blue: #4285F4;
+  --google-yellow: #FBBC05;
+  --google-green: #34A853;
+
+  /* Google Calendar event colour palette (display only) */
+  --gcal-1: #A4BDFC;
+  --gcal-2: #7AE7BF;
+  --gcal-3: #DBADFF;
+  --gcal-4: #FF887C;
+  --gcal-5: #FBD75B;
+  --gcal-6: #FFB878;
+  --gcal-7: #46D6DB;
+  --gcal-8: #E1E1E1;
+  --gcal-9: #5484ED;
+  --gcal-10: #51B749;
+  --gcal-11: #DC2127;
+  --gcal-ink: var(--text);
+
+  /* Event aliases */
+  --event-study-text: var(--event-study-ink);
+
+
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Core palette */
+  --bg: #20231F;
+  --surface: #2B2F2A;
+  --border: #424840;
+  --text: #F1F0EA;
+  --muted: #B8BDB4;
+  --accent: #8BB49A;
+  --accent-text: #20231F;
+  --accent-hover: #A2C4AD;
+  --focus: #A2C4AD;
+
+  /* Surfaces and borders */
+  --surface-2: #343A34;
+  --surface-raised: #353A34;
+  --surface-sunk: #191D19;
+  --border-strong: #596258;
+  --sage: #8BB49A;
+  --sage-soft: #34463B;
+  --violet: #B7A0D1;
+  --violet-soft: #403748;
+  --sky: #79B5CC;
+  --terracotta: #D99A67;
+  --wind-down: #D28482;
+  --avatar-warm: #9C8053;
+
+  /* Semantic status */
+  --success: #8BB49A;
+  --success-bg: color-mix(in srgb, var(--success) 18%, transparent);
+  --warning: #D99A67;
+  --warning-bg: color-mix(in srgb, var(--warning) 18%, transparent);
+  --danger: #D28482;
+  --danger-bg: color-mix(in srgb, var(--danger) 18%, transparent);
+  --info: #79B5CC;
+  --info-bg: color-mix(in srgb, var(--info) 18%, transparent);
+
+  /* Event palette (display only - stored data is untouched) */
+  --event-classes: #8BB49A;
+  --event-classes-bg: color-mix(in srgb, var(--event-classes) 20%, transparent);
+  --event-classes-ink: #A9E6C9;
+  --event-tasks: #79B5CC;
+  --event-tasks-bg: color-mix(in srgb, var(--event-tasks) 18%, transparent);
+  --event-tasks-ink: #BFDDFB;
+  --event-study: #B7A0D1;
+  --event-study-bg: color-mix(in srgb, var(--event-study) 18%, transparent);
+  --event-study-ink: #DCCFF5;
+  --event-exams: #D28482;
+  --event-exams-bg: color-mix(in srgb, var(--event-exams) 20%, transparent);
+  --event-exams-ink: #F0BDBA;
+  --event-other: #D99A67;
+  --event-other-bg: color-mix(in srgb, var(--event-other) 18%, transparent);
+  --event-other-ink: #E4D9CC;
+
+  /* Activity heat scale */
+  --activity-0: var(--surface-sunk);
+  --activity-1: color-mix(in srgb, var(--accent) 22%, var(--surface-sunk));
+  --activity-2: color-mix(in srgb, var(--accent) 45%, var(--surface-sunk));
+  --activity-3: color-mix(in srgb, var(--accent) 70%, var(--surface-sunk));
+  --activity-4: var(--accent);
+
+  /* Shadows */
+  --shadow-sm: 0 1px 3px color-mix(in srgb, var(--overlay-dark) 45%, transparent);
+  --shadow: 0 8px 26px color-mix(in srgb, var(--overlay-dark) 55%, transparent);
+  --shadow-accent: 0 4px 20px color-mix(in srgb, var(--accent) 28%, transparent);
+
+}
+
+
+
+
+
+

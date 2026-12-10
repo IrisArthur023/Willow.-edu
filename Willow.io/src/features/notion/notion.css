@@ -19,7 +19,7 @@
 }
 
 .notion-breadcrumb a {
-  color: var(--accent-text);
+  color: var(--accent);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -43,9 +43,9 @@
   width: 58px;
   height: 58px;
   border-radius: 14px;
-  background: #ffffff;
-  border: 1px solid rgba(0, 0, 0, 0.08);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16);
+  background: var(--white);
+  border: 1px solid color-mix(in srgb, var(--surface-sunk) 8%, transparent);
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--surface-sunk) 16%, transparent);
   display: grid;
   place-items: center;
   flex-shrink: 0;
@@ -113,7 +113,7 @@
 }
 
 .notion-step-bar.is-filled {
-  background: #8ab89d;
+  background: var(--success);
 }
 
 .notion-card-heading {
@@ -157,11 +157,11 @@
 }
 
 .notion-perm-list li.is-allowed svg {
-  color: #8ab89d;
+  color: var(--success);
 }
 
 .notion-perm-list li.is-restricted svg {
-  color: var(--red, #df8e82);
+  color: var(--red, var(--danger));
 }
 
 .notion-control-list li svg {
@@ -190,8 +190,8 @@
   padding: 9px 18px;
   border: 1px solid transparent;
   border-radius: 10px;
-  background: #8ab89d;
-  color: #161816;
+  background: var(--success);
+  color: var(--bg);
   font-family: inherit;
   font-size: 0.83rem;
   font-weight: 600;
@@ -217,7 +217,7 @@
   padding: 9px 16px;
   border: 1px solid var(--line);
   border-radius: 10px;
-  background: var(--bg);
+  background: transparent;
   color: var(--text-2);
   font-family: inherit;
   font-size: 0.82rem;
@@ -233,8 +233,8 @@
 }
 
 .notion-btn-ghost.danger:hover:not(:disabled) {
-  border-color: rgba(223, 142, 130, 0.6);
-  color: var(--red, #df8e82);
+  border-color: color-mix(in srgb, var(--danger) 60%, transparent);
+  color: var(--red, var(--danger));
 }
 
 .notion-btn-ghost:disabled {
@@ -289,8 +289,8 @@
 }
 
 .notion-upcoming-row.is-reached .notion-step-circle {
-  border-color: #8ab89d;
-  color: #8ab89d;
+  border-color: var(--success);
+  color: var(--success);
 }
 
 .notion-upcoming-row h3 {
@@ -325,7 +325,7 @@
 }
 
 .notion-dev-toggle:hover {
-  color: var(--accent-text);
+  color: var(--accent);
   text-decoration: underline;
 }
 
@@ -346,7 +346,7 @@
 }
 
 .notion-dev-panel code {
-  color: var(--accent-text);
+  color: var(--accent);
 }
 
 /* Status & URI import */
@@ -360,7 +360,7 @@
 }
 
 .notion-oauth-meta svg {
-  color: #8ab89d;
+  color: var(--success);
   flex-shrink: 0;
 }
 
@@ -375,13 +375,13 @@
 }
 
 .notion-oauth-notice.success {
-  border-color: rgba(138, 184, 157, 0.45);
-  color: #9bd6a8;
+  border-color: color-mix(in srgb, var(--success) 45%, transparent);
+  color: var(--success);
 }
 
 .notion-oauth-notice.error {
-  border-color: rgba(223, 142, 130, 0.45);
-  color: var(--red, #df8e82);
+  border-color: color-mix(in srgb, var(--danger) 45%, transparent);
+  color: var(--red, var(--danger));
 }
 
 .notion-uri-import {
@@ -397,14 +397,14 @@
   padding: 8px 12px;
   border: 1px solid var(--line);
   border-radius: 9px;
-  background: var(--bg);
+  background: var(--surface);
   color: var(--text-h);
   font-size: 0.79rem;
   outline: none;
 }
 
 .notion-uri-import input:focus {
-  border-color: #8ab89d;
+  border-color: var(--success);
 }
 
 .notion-spin-icon {
@@ -464,7 +464,7 @@
 }
 
 .notion-notes-filter:focus {
-  border-color: #8ab89d;
+  border-color: var(--success);
 }
 
 .notion-notes-list {
@@ -504,11 +504,11 @@
 
 .notion-note-item.active,
 .notion-note-item:hover {
-  border-color: #8ab89d;
+  border-color: var(--success);
 }
 
 .notion-note-item.active {
-  background: color-mix(in srgb, #8ab89d 12%, var(--bg));
+  background: color-mix(in srgb, var(--success) 12%, var(--bg));
 }
 
 .notion-note-detail-pane {
@@ -564,7 +564,7 @@
   border-radius: 999px;
   border: 1px solid var(--line);
   font-size: 0.68rem;
-  color: #8ab89d;
+  color: var(--success);
   background: var(--bg);
 }
 
@@ -586,9 +586,9 @@
 }
 
 .notion-tab-btn.active {
-  border-color: #8ab89d;
+  border-color: var(--success);
   color: var(--text-h);
-  background: color-mix(in srgb, #8ab89d 14%, var(--bg));
+  background: color-mix(in srgb, var(--success) 14%, var(--bg));
 }
 
 .notion-transcript-box {
@@ -658,7 +658,7 @@
   padding: 5px 9px;
   border: 1px solid var(--line);
   border-radius: 7px;
-  background: var(--bg);
+  background: var(--surface);
   color: var(--text-h);
   font-size: 0.73rem;
 }
@@ -676,7 +676,7 @@
   padding: 9px 11px;
   border: 1px solid var(--line);
   border-radius: 9px;
-  background: var(--bg);
+  background: var(--surface);
   color: var(--text-h);
   font: inherit;
   font-size: 0.79rem;
@@ -748,7 +748,7 @@
   padding: 3px 0;
   border: 0;
   background: none;
-  color: #8ab89d;
+  color: var(--success);
   font-size: 0.72rem;
   cursor: pointer;
 }
@@ -776,3 +776,5 @@
     grid-template-columns: 1fr;
   }
 }
+
+

@@ -17,7 +17,7 @@ export function applyTheme(theme) {
     // Theme still applies for this session if storage is unavailable.
   }
   const meta = document.querySelector('meta[name="theme-color"]')
-  if (meta) meta.setAttribute('content', next === 'light' ? '#F4F2EE' : '#171717')
+  if (meta) meta.setAttribute('content', next === 'light' ? '#F5F3EE' : '#20231F')
 }
 
 export function useTheme() {
@@ -49,3 +49,4 @@ export function useTheme() {
 
   return { theme, setTheme, toggleTheme }
 }
+

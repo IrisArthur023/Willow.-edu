@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-const TINTS = ['#dcbe82', '#94bf9e', '#c0a4d8', '#8fb1c9', '#d6a08f', '#b8c98f']
+const TINTS = ['var(--accent)', 'var(--accent-hover)', 'var(--event-classes)', 'var(--event-tasks)', 'var(--event-study)', 'var(--muted)']
 
 function initials(name) {
   const parts = String(name || '').trim().split(/[\s._-]+/).filter(Boolean)
@@ -24,6 +24,8 @@ export default function Avatar({ user, src, size = 32, className = '' }) {
   return (
     <span
       className={`avatar${className ? ` ${className}` : ''}`}
+      role="img"
+      aria-label={name ? `Avatar for ${name}` : 'Account avatar'}
       style={{
         width: size,
         height: size,
@@ -39,3 +41,4 @@ export default function Avatar({ user, src, size = 32, className = '' }) {
     </span>
   )
 }
+

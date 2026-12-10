@@ -1,274 +1,260 @@
-import { useEffect, useMemo, useState } from 'react'
-import { Link, useLocation } from 'wouter'
-import { ArrowUp, Mic, Plus, Search } from 'lucide-react'
-import { useAuth } from '../AuthContext'
-import { studyApi } from '../services/studyApi'
-import { eventDayKey, toDateKey } from '../features/planner/dateTime'
-import NewTaskSheet from '../features/tasks/NewTaskSheet'
-import './HomeView.css'
+import { useEffect, useState } from "react";
+import { Link } from "wouter";
+import { useAuth } from "../AuthContext";
+import { studyApi } from "../services/studyApi";
+import { eventDayKey, toDateKey } from "../features/planner/dateTime";
+import NewTaskSheet from "../features/tasks/NewTaskSheet";
+import "./HomeView.css";
 
 function greeting(now) {
-  const hour = now.getHours()
-  if (hour < 12) return 'Good morning'
-  if (hour < 18) return 'Good afternoon'
-  return 'Good evening'
+  const hour = now.getHours();
+  if (hour < 12) return "Good morning";
+  if (hour < 18) return "Good afternoon";
+  return "Good evening";
+}
+
+function useNow() {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const id = setInterval(() => setNow(new Date()), 60000);
+    return () => clearInterval(id);
+  }, []);
+  return now;
 }
 
 function eventStartMinutes(event) {
-  if (event.start && String(event.start).includes('T')) {
-    const date = new Date(event.start)
-    if (!Number.isNaN(date.getTime())) return date.getHours() * 60 + date.getMinutes()
+  if (event.start && String(event.start).includes("T")) {
+    const date = new Date(event.start);
+    if (!Number.isNaN(date.getTime()))
+      return date.getHours() * 60 + date.getMinutes();
   }
-  const slot = String(event.timeSlot || '').split('-')[0]
-  const match = slot.match(/(\d{1,2})(?::(\d{2}))?\s*(am|pm)?/i)
-  if (!match) return null
-  let hour = Number(match[1])
-  const minute = Number(match[2] || 0)
-  const meridiem = match[3]?.toLowerCase()
-  if (meridiem === 'pm' && hour < 12) hour += 12
-  if (meridiem === 'am' && hour === 12) hour = 0
-  return hour * 60 + minute
+  const slot = String(event.timeSlot || "").split("-")[0];
+  const match = slot.match(/(\d{1,2})(?::(\d{2}))?\s*(am|pm)?/i);
+  if (!match) return null;
+  let hour = Number(match[1]);
+  const minute = Number(match[2] || 0);
+  const meridiem = match[3]?.toLowerCase();
+  if (meridiem === "pm" && hour < 12) hour += 12;
+  if (meridiem === "am" && hour === 12) hour = 0;
+  return hour * 60 + minute;
 }
 
-function formatMinutes(minutes) {
-  if (minutes == null) return ''
-  return new Date(2020, 0, 1, 0, minutes).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+function formatTimeFromMinutes(minutes) {
+  if (minutes == null) return "-";
+  return new Date(2020, 0, 1, 0, minutes).toLocaleTimeString([], {
+    hour: "numeric",
+    minute: "2-digit",
+  });
 }
 
-function formatEnd(event) {
-  if (event.end && String(event.end).includes('T')) {
-    const date = new Date(event.end)
-    if (!Number.isNaN(date.getTime())) return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-  }
-  const parts = String(event.timeSlot || '').split('-')
-  if (parts.length > 1) {
-    const match = parts[1].trim().match(/(\d{1,2})(?::(\d{2}))?\s*(am|pm)?/i)
-    if (match) {
-      let hour = Number(match[1])
-      const minute = Number(match[2] || 0)
-      const meridiem = match[3]?.toLowerCase()
-      if (meridiem === 'pm' && hour < 12) hour += 12
-      if (meridiem === 'am' && hour === 12) hour = 0
-      return formatMinutes(hour * 60 + minute)
+function formatEventTime(event) {
+  const startLabel = formatTimeFromMinutes(eventStartMinutes(event));
+  if (event.end && String(event.end).includes("T")) {
+    const date = new Date(event.end);
+    if (!Number.isNaN(date.getTime())) {
+      const endLabel = date.toLocaleTimeString([], {
+        hour: "numeric",
+        minute: "2-digit",
+      });
+      return startLabel === "-" ? endLabel : `${startLabel} - ${endLabel}`;
     }
   }
-  return ''
-}
-
-function startsInLabel(startMinutes, nowMinutes) {
-  const diff = startMinutes - nowMinutes
-  if (diff <= 0) return 'starting now'
-  if (diff < 60) return `starts in ${diff} minute${diff === 1 ? '' : 's'}`
-  const hours = Math.floor(diff / 60)
-  const minutes = diff % 60
-  return `starts in ${hours}h${minutes ? ` ${minutes}m` : ''}`
+  return startLabel;
 }
 
 function taskDayKey(task) {
-  const value = String(task.dueAt || '')
-  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value
-  const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? value.slice(0, 10) : toDateKey(date)
+  const value = String(task.dueAt || "");
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? value.slice(0, 10) : toDateKey(date);
+}
+
+const WEEK_SAMPLE = [
+  [["08:00", "Anatomy lecture", "focus"], ["13:00", "Clinical skills lab", "steady"], ["16:00", "Anatomy revision", "steady"]],
+  [["09:00", "Physiology lecture", "focus"], ["14:00", "Study group", "steady"]],
+  [["10:00", "Biochemistry tutorial", "focus"], ["18:00", "Gym", "recharge"]],
+  [["08:00", "Anatomy practical", "focus"], ["15:00", "Flashcard review", "steady"]],
+  [["11:00", "Essay draft", "focus"], ["19:00", "Call home", "recharge"]],
+  [["16:00", "Plan next week", "steady"]],
+];
+
+function eventLabel(event) { return event.title || event.name || "Study session"; }
+
+function eventEndMinutes(event) {
+  if (event.end && String(event.end).includes("T")) {
+    const date = new Date(event.end);
+    if (!Number.isNaN(date.getTime())) return date.getHours() * 60 + date.getMinutes();
+  }
+  const range = String(event.timeSlot || "").split("-")[1];
+  const match = range?.match(/(\d{1,2})(?::(\d{2}))?\s*(am|pm)?/i);
+  if (!match) return (eventStartMinutes(event) ?? 480) + 60;
+  let hour = Number(match[1]);
+  if (match[3]?.toLowerCase() === "pm" && hour < 12) hour += 12;
+  return hour * 60 + Number(match[2] || 0);
+}
+
+function AIPetAvatar() {
+  return <img className="home-mascot" src="/gemini-svg.svg" alt="Willow AI companion" />;
+}
+
+function AnalogClock({ now }) {
+  const hour = (now.getHours() % 12) * 30 + now.getMinutes() / 2;
+  const minute = now.getMinutes() * 6;
+  return <svg className="home-analog" viewBox="0 0 100 100" role="img" aria-label="Analog clock">
+    <circle cx="50" cy="50" r="46" fill="var(--bg)" stroke="var(--border)" strokeWidth="2"/>
+    {Array.from({ length: 12 }, (_, i) => <line key={i} x1="50" y1="10" x2="50" y2="15" stroke="var(--muted)" strokeWidth="2" transform={`rotate(${i * 30} 50 50)`}/>)}
+    <line x1="50" y1="50" x2="50" y2="28" stroke="var(--text)" strokeWidth="3" strokeLinecap="round" transform={`rotate(${hour} 50 50)`}/>
+    <line x1="50" y1="53" x2="50" y2="17" stroke="var(--accent)" strokeWidth="1.6" strokeLinecap="round" transform={`rotate(${minute} 50 50)`}/><circle cx="50" cy="50" r="3" fill="var(--accent)"/>
+  </svg>;
 }
 
 export default function HomeView() {
-  const { user } = useAuth()
-  const uid = user?.uid || user?.id
-  const [, setLocation] = useLocation()
-  const [tasks, setTasks] = useState([])
-  const [events, setEvents] = useState([])
-  const [sessions, setSessions] = useState([])
-  const [sheetOpen, setSheetOpen] = useState(false)
-  const [ask, setAsk] = useState('')
-  const [updatingTask, setUpdatingTask] = useState(null)
-  const now = useMemo(() => new Date(), [])
-  const todayKey = toDateKey(now)
-  const nowMinutes = now.getHours() * 60 + now.getMinutes()
-  const name = user?.displayName?.split(' ')[0] || user?.username || 'there'
+  const { user } = useAuth();
+  const uid = user?.uid || user?.id;
+  const [tasks, setTasks] = useState([]);
+  const [events, setEvents] = useState([]);
+  const [sessions, setSessions] = useState([]);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [updatingTask, setUpdatingTask] = useState(null);
+  const now = useNow();
+  const todayKey = toDateKey(now);
+  const name = user?.displayName?.split(" ")[0] || user?.username || "there";
 
   useEffect(() => {
-    if (!uid) return
-    let active = true
-    Promise.all([studyApi.getTasks(uid), studyApi.getEvents(uid), studyApi.getSessions(uid)])
+    if (!uid) return;
+    let active = true;
+    Promise.all([
+      studyApi.getTasks(uid),
+      studyApi.getEvents(uid),
+      studyApi.getSessions(uid),
+    ])
       .then(([nextTasks, nextEvents, nextSessions]) => {
-        if (!active) return
-        setTasks(nextTasks || [])
-        setEvents(nextEvents || [])
-        setSessions(nextSessions || [])
+        if (!active) return;
+        setTasks(nextTasks || []);
+        setEvents(nextEvents || []);
+        setSessions(nextSessions || []);
       })
-      .catch(() => {})
-    return () => { active = false }
-  }, [uid])
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [uid]);
 
   const todaysEvents = events
-    .filter(event => eventDayKey(event) === todayKey)
-    .map(event => ({ ...event, startMinutes: eventStartMinutes(event) }))
-    .sort((a, b) => (a.startMinutes ?? 24 * 60) - (b.startMinutes ?? 24 * 60))
+    .filter((event) => eventDayKey(event) === todayKey)
+    .map((event) => ({ ...event, startMinutes: eventStartMinutes(event) }))
+    .sort((a, b) => (a.startMinutes ?? 24 * 60) - (b.startMinutes ?? 24 * 60));
+  const timelineEvents = todaysEvents.length ? todaysEvents : WEEK_SAMPLE[0].map(([time, title, type], index) => {
+    const [hour, minute] = time.split(":").map(Number);
+    const startMinutes = hour * 60 + minute;
+    const duration = index === 0 || index === 1 ? 120 : 45;
+    return { id: `sample-${index}`, title, type, startMinutes, start: new Date(now.getFullYear(), now.getMonth(), now.getDate(), hour, minute).toISOString(), end: new Date(now.getFullYear(), now.getMonth(), now.getDate(), hour, minute + duration).toISOString() };
+  });
 
-  const nextIndex = todaysEvents.findIndex(event => event.startMinutes != null && event.startMinutes >= nowMinutes)
-  const nextUp = nextIndex === -1 ? todaysEvents[0] : todaysEvents[nextIndex]
-  const laterToday = nextIndex === -1 ? todaysEvents.slice(1) : todaysEvents.slice(nextIndex + 1)
-
-  const tomorrow = new Date(now)
-  tomorrow.setDate(tomorrow.getDate() + 1)
-  const tomorrowKey = toDateKey(tomorrow)
-  const openTasks = tasks.filter(task => !['done', 'completed'].includes(String(task.status || '').toLowerCase()))
-  const taskGroups = [
-    { key: 'overdue', label: 'Overdue', tasks: openTasks.filter(task => taskDayKey(task) && taskDayKey(task) < todayKey) },
-    { key: 'today', label: 'Today', tasks: openTasks.filter(task => taskDayKey(task) === todayKey) },
-    { key: 'tomorrow', label: 'Tomorrow', tasks: openTasks.filter(task => taskDayKey(task) === tomorrowKey) },
-  ]
-  const dueTodayCount = taskGroups.find(group => group.key === 'today')?.tasks.length || 0
-  const overdueCount = taskGroups.find(group => group.key === 'overdue')?.tasks.length || 0
-  const classCount = todaysEvents.filter(event => !event.type || ['class', 'lecture', 'lab'].includes(String(event.type).toLowerCase())).length
+  // To-do list includes completed tasks so their strikethrough state remains visible.
+  const todoTasks = tasks
+    .filter((task) => {
+      const key = taskDayKey(task);
+      return key && key <= todayKey;
+    })
+    .sort((a, b) => taskDayKey(a).localeCompare(taskDayKey(b)));
 
   const studiedMinutes = sessions
-    .filter(session => String(session.startedAt || '').slice(0, 10) === todayKey)
-    .reduce((sum, session) => sum + (Number(session.minutes) || 0), 0)
+    .filter(
+      (session) => String(session.startedAt || "").slice(0, 10) === todayKey,
+    )
+    .reduce((sum, session) => sum + (Number(session.minutes) || 0), 0);
 
-  function handleAsk(event) {
-    event.preventDefault()
-    setLocation('/encyclopedia')
-  }
+  const mm = String(now.getMinutes()).padStart(2, "0");
+  const weekDays = Array.from({ length: 6 }, (_, index) => {
+    const date = new Date(now);
+    date.setDate(now.getDate() + index);
+    const key = toDateKey(date);
+    const dayEvents = events.filter((event) => eventDayKey(event) === key).sort((a, b) => (eventStartMinutes(a) ?? 1440) - (eventStartMinutes(b) ?? 1440));
+    return { date, key, events: dayEvents.length ? dayEvents : WEEK_SAMPLE[index] };
+  });
 
   async function toggleTask(task) {
-    if (!uid || updatingTask === task.id) return
-    const nextStatus = ['done', 'completed'].includes(String(task.status || '').toLowerCase()) ? 'not_started' : 'done'
-    setUpdatingTask(task.id)
-    setTasks(current => current.map(item => item.id === task.id ? { ...item, status: nextStatus } : item))
+    if (!uid || updatingTask === task.id) return;
+    const done = ["done", "completed"].includes(
+      String(task.status || "").toLowerCase(),
+    );
+    const nextStatus = done ? "not_started" : "done";
+    setUpdatingTask(task.id);
+    setTasks((current) =>
+      current.map((item) =>
+        item.id === task.id ? { ...item, status: nextStatus } : item,
+      ),
+    );
     try {
-      const updated = await studyApi.updateTask(uid, task.id, { status: nextStatus })
-      setTasks(current => current.map(item => item.id === task.id ? updated : item))
+      const updated = await studyApi.updateTask(uid, task.id, {
+        status: nextStatus,
+      });
+      setTasks((current) =>
+        current.map((item) => (item.id === task.id ? updated : item)),
+      );
     } catch {
-      setTasks(current => current.map(item => item.id === task.id ? task : item))
+      setTasks((current) =>
+        current.map((item) => (item.id === task.id ? task : item)),
+      );
     } finally {
-      setUpdatingTask(null)
+      setUpdatingTask(null);
     }
   }
 
+  const nextEvent = timelineEvents.find((event) => (event.startMinutes ?? 0) >= now.getHours() * 60 + now.getMinutes()) || timelineEvents[0];
+  const nextTitle = nextEvent ? eventLabel(nextEvent) : "A little space to focus";
+  const nextTime = nextEvent ? formatEventTime(nextEvent) : "Your day is open";
+  const countdown = nextEvent ? Math.max(0, nextEvent.startMinutes - now.getHours() * 60 - now.getMinutes()) : null;
+  const currentDate = now.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
+  const clockDate = now.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "long" });
+
   return (
-    <div className="grove-ui home-agenda">
-      <header className="ha-head">
-        <h1 className="gu-title ha-greeting">{greeting(now)}, {name}</h1>
-        <p className="gu-subtitle ha-date">{now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
-      </header>
+    <div className="grove-ui home-dash">
+      <main className="home-wrap">
+        <header className="home-intro"><h1 className="home-title">{greeting(now)}, {name}</h1><p>{currentDate}</p></header>
+        <div className="home-grid">
+          <section className="home-week" aria-label="This week"><h2 className="home-section-title">This week</h2><div className="home-week-list">
+            {weekDays.map(({ date, key, events: dayEvents }, index) => <article className="home-week-day" key={key}>
+              <div className={`home-day-badge${index === 0 ? " is-current" : ""}`}><span>{date.toLocaleDateString(undefined, { weekday: "short" })}</span><strong>{date.getDate()}</strong></div>
+              <div className="home-week-events">{dayEvents.map((event, eventIndex) => {
+                const isReal = !Array.isArray(event);
+                const time = isReal ? formatTimeFromMinutes(eventStartMinutes(event)) : event[0];
+                const label = isReal ? eventLabel(event) : event[1];
+                const kind = isReal ? (event.type === "personal" ? "recharge" : "focus") : event[2];
+                return <div className="home-week-event" key={event.id || `${label}-${eventIndex}`}><time>{time}</time><i className={`event-dot ${kind}`} /><span>{label}</span></div>;
+              })}</div>
+            </article>)}
+          </div></section>
 
-      <section className="ha-summary" aria-label="Today's overview">
-        <p><strong className="ha-summary-number ha-summary-number--green">{dueTodayCount}</strong><span>tasks today</span></p>
-        <p><strong className="ha-summary-number ha-summary-number--red">{overdueCount}</strong><span>overdue</span></p>
-        <p><strong className="ha-summary-number">{classCount}</strong><span>classes</span></p>
-      </section>
+          <section className="home-today" aria-label="Today"><h2 className="home-section-title">Today</h2>
+            <div className="home-timeline"><div className="home-phase-rail"><span className="phase-focus">Focus</span><span className="phase-steady">Steady</span><span className="phase-recharge">Recharge</span><span className="phase-wind">Wind down</span></div>
+              <div className="home-hours">{Array.from({ length: 16 }, (_, i) => <span key={i}>{String(i + 7).padStart(2, "0")}:00</span>)}</div>
+              <div className="home-schedule"><div className="home-now-marker" style={{ top: `${Math.max(0, Math.min(100, ((now.getHours() * 60 + now.getMinutes() - 420) / 900) * 100))}%` }}><i/></div>
+                {timelineEvents.map((event, index) => { const start = event.startMinutes ?? 480; const end = eventEndMinutes(event); const top = Math.max(0, ((start - 420) / 900) * 100); const height = Math.max(7, ((end - start) / 900) * 100); return <article className={`home-event-card${event.id === nextEvent?.id ? " is-next" : ""}`} key={event.id || `${eventLabel(event)}-${index}`} style={{ top: `${top}%`, height: `${height}%` }}><i className="event-ring"/><div><strong>{eventLabel(event)}</strong><span>{formatEventTime(event)}</span></div>{event.id === nextEvent?.id && countdown !== null && <em>in {countdown} min</em>}</article>; })}
+                <div className="home-free home-free-long" style={{ top: `${Math.max(20, todaysEvents.length ? ((eventEndMinutes(todaysEvents[0]) - 420) / 900) * 100 : 14)}%`, height: "19%" }}>Free · 3 hr</div>
+                <div className="home-free home-free-short" style={{ top: "57%", height: "5%" }}>Free · 1 hr</div><div className="home-free home-free-evening" style={{ top: "70%", height: "27%" }}>Free evening</div>
+              </div>
+            </div>
+          </section>
 
-      <div className="ha-main">
-      <div className="ha-primary">
-      <section className="ha-next" aria-label="Next up">
-        {nextUp ? (
-          <>
-            <p className="ha-section-label ha-section-label--accent">Next up</p>
-            <h2 className="gu-hand ha-next-title">{nextUp.title || nextUp.name || 'Scheduled event'}</h2>
-            <p className="gu-subtitle ha-next-meta">
-              {formatMinutes(nextUp.startMinutes)}
-              {formatEnd(nextUp) ? ` to ${formatEnd(nextUp)}` : ''}
-              {nextUp.startMinutes != null && nextUp.startMinutes >= nowMinutes
-                ? `, ${startsInLabel(nextUp.startMinutes, nowMinutes)}`
-                : ''}
-            </p>
-          </>
-        ) : (
-          <>
-            <p className="ha-section-label ha-section-label--accent">Next up</p>
-            <h2 className="gu-hand ha-next-title">A quiet day</h2>
-            <p className="gu-subtitle ha-next-meta">Nothing scheduled today. Add a task when you're ready.</p>
-          </>
-        )}
-      </section>
-
-      {laterToday.length > 0 && (
-        <section className="ha-later" aria-label="Later today">
-          <p className="ha-section-label">Later today</p>
-          <ul className="ha-list">
-            {laterToday.map((event, index) => (
-              <li key={event.id || `${event.title}-${index}`} className="ha-list-row">
-                <span className="ha-list-time">{formatMinutes(event.startMinutes)}</span>
-                <span className="ha-list-title">{event.title || event.name || 'Scheduled event'}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      <section className="ha-task-panel" aria-label="Tasks by due date">
-        <h2 className="ha-task-heading">Tasks by due date</h2>
-        {taskGroups.map(group => (
-          <details className="ha-task-group" key={group.key} open={group.key !== 'overdue'}>
-            <summary><span>{group.label}</span><span className="ha-group-count">{group.tasks.length}</span></summary>
-            {group.tasks.length ? (
-              <ul className="ha-task-list">
-                {group.tasks.map(task => {
-                  const done = ['done', 'completed'].includes(String(task.status || '').toLowerCase())
-                  const priority = String(task.priority || 'medium').toLowerCase()
-                  return (
-                    <li className={`ha-task-row${done ? ' is-done' : ''}`} key={task.id}>
-                      <button
-                        type="button"
-                        className="ha-task-check"
-                        onClick={() => toggleTask(task)}
-                        disabled={updatingTask === task.id}
-                        aria-label={`${done ? 'Mark as not done' : 'Mark complete'}: ${task.title || task.name || 'Task'}`}
-                        aria-pressed={done}
-                      />
-                      <span className="ha-task-title">{task.title || task.name || 'Task'}</span>
-                      <span className={`ha-priority ha-priority--${['high', 'medium', 'low'].includes(priority) ? priority : 'medium'}`}>{priority[0].toUpperCase() + priority.slice(1)}</span>
-                    </li>
-                  )
-                })}
-              </ul>
-            ) : <p className="ha-empty-group">Nothing due {group.key === 'overdue' ? 'overdue' : group.key === 'today' ? 'today' : 'tomorrow'}.</p>}
-          </details>
-        ))}
-      </section>
-      </div>
-
-      <aside className="ha-secondary" aria-label="Study progress and actions">
-      <div className="ha-studied">
-        <p className="ha-studied-text">
-          {studiedMinutes > 0
-            ? `${studiedMinutes} minute${studiedMinutes === 1 ? '' : 's'} studied today`
-            : 'No study time logged today'}
-        </p>
-        <Link href="/settings" className="ha-pill-link">Log session</Link>
-      </div>
-
-      <button type="button" className="gu-btn gu-btn-primary ha-new-task" onClick={() => setSheetOpen(true)}>
-        <Plus size={18} aria-hidden="true" /> New task
-      </button>
-
-      <form className="ha-ask" onSubmit={handleAsk} role="search">
-        <label className="gu-visually-hidden" htmlFor="ha-ask-input">Ask Claude or explore a study topic</label>
-        <Search size={17} aria-hidden="true" className="ha-ask-icon" />
-        <input
-          id="ha-ask-input"
-          className="ha-ask-input"
-          value={ask}
-          onChange={event => setAsk(event.target.value)}
-          placeholder="Ask Willow or explore a study topic"
-          maxLength={160}
-        />
-        <span className="ha-ask-mic" aria-hidden="true"><Mic size={16} /></span>
-        <button type="submit" className="ha-ask-send" aria-label="Search">
-          <ArrowUp size={18} aria-hidden="true" />
-        </button>
-      </form>
-      </aside>
-      </div>
+          <aside className="home-side">
+            <section className="home-now-card"><AnalogClock now={now}/><div><span>Now</span><strong>{`${String(now.getHours()).padStart(2,"0")}:${mm}`}</strong><small>{clockDate}</small></div></section>
+            <section className="home-next-card"><p>Next up</p><h2>{nextTitle}</h2><span>{nextTime}{countdown !== null ? `, starts in ${countdown} minutes` : ""}</span></section>
+            <section className="home-study-summary"><p>{studiedMinutes} minutes studied today</p><Link href="/settings/tracker" className="home-study-link">Log session</Link><button type="button" className="home-new-task" onClick={() => setSheetOpen(true)}>New task</button></section>
+            {todoTasks.length > 0 && <section className="home-mini-tasks" aria-label="Tasks due today">{todoTasks.slice(0,2).map(task => { const done = ["done", "completed"].includes(String(task.status || "").toLowerCase()); return <div className={`home-todo-row${done ? " is-done" : ""}`} key={task.id}><button type="button" className="home-check" onClick={() => toggleTask(task)} disabled={updatingTask === task.id} aria-pressed={done} aria-label={`Toggle ${task.title || task.name}`}/><span>{task.title || task.name}</span></div>; })}</section>}
+            <AIPetAvatar />
+          </aside>
+        </div>
+      </main>
 
       <NewTaskSheet
         open={sheetOpen}
         onClose={() => setSheetOpen(false)}
         uid={uid}
         date={now}
-        onCreated={task => setTasks(prev => [task, ...prev])}
+        onCreated={(task) => setTasks((prev) => [task, ...prev])}
       />
     </div>
-  )
+  );
 }

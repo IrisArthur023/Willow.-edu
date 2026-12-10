@@ -48,6 +48,10 @@ export function migrateCalendarTokensAtRest() {
   migrateEncryptedStore(calendarStore, calendarTokenKey)
 }
 
+export function migrateDriveTokensAtRest() {
+  migrateEncryptedStore(driveStore, calendarTokenKey)
+}
+
 export function migrateNotionTokensAtRest() {
   const store = notionStore.read()
   if (Object.keys(store).length === 0) return
@@ -135,6 +139,7 @@ const budgetsStore = getStore('budgets.json', {})
 const sessionsStore = getStore('study_sessions.json', [])
 const expensesStore = getStore('expenses.json', [])
 const calendarStore = getStore('calendar_tokens.json', {})
+const driveStore = getStore('drive_tokens.json', {})
 const notionStore = getStore('notion_tokens.json', {})
 const inflightNotionRefreshes = new Map()
 const podsStore = getStore('pods.json', [])
@@ -336,6 +341,7 @@ export const db = {
       id: data.id || `evt_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
       userId,
       title: String(data.title).trim(),
+      description: String(data.description || '').trim(),
       type: data.type || 'class',
       start: data.start,
       end: data.end,
@@ -355,7 +361,7 @@ export const db = {
     const events = eventsStore.read()
     const event = events.find(item => item.userId === userId && item.id === id)
     if (!event) return null
-    for (const field of ['title', 'type', 'start', 'end', 'courseId', 'recurrenceRule', 'source']) {
+    for (const field of ['title', 'description', 'type', 'start', 'end', 'courseId', 'recurrenceRule', 'source']) {
       if (patch[field] !== undefined) event[field] = patch[field]
     }
     event.updatedAt = new Date().toISOString()

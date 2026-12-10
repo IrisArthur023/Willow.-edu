@@ -6,14 +6,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>GROVE — Study, plan, grow.</title>
     <meta name="description" content="Grove is a study and career-readiness companion. Make a plan, find your focus, and keep growing at your own pace." />
-    <meta name="theme-color" content="#171717" />
+    <meta name="theme-color" content="#F5F3EE" />
     <!-- Open Graph -->
     <meta property="og:title" content="GROVE — Study, plan, grow." />
     <meta property="og:description" content="A study and career-readiness companion for students." />
     <meta property="og:type" content="website" />
-    <!-- Fonts preconnect -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <script>
       // Apply the saved theme before first paint to avoid a flash of the wrong tone.
       try {
@@ -23,9 +20,9 @@
         }
         document.documentElement.dataset.theme = saved
         var meta = document.querySelector('meta[name="theme-color"]')
-        if (meta) meta.setAttribute('content', saved === 'light' ? '#F4F2EE' : '#171717')
+        if (meta) meta.setAttribute('content', saved === 'light' ? '#F5F3EE' : '#20231F')
       } catch (e) {
-        document.documentElement.dataset.theme = 'dark'
+        document.documentElement.dataset.theme = 'light'
       }
     </script>
   </head>
@@ -34,3 +31,4 @@
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
+
