@@ -1,7 +1,7 @@
 import { apiFetch, authHeaders } from './api'
 import { mockMode } from './contracts'
 
-const API_BASE = import.meta.env.VITE_STUDY_API_URL || 'http://localhost:5000/api/study'
+const API_BASE = import.meta.env.VITE_STUDY_API_URL || '/api/study'
 
 const collections = {
   portfolio: '/portfolio', skills: '/skills', applications: '/applications', contacts: '/contacts',

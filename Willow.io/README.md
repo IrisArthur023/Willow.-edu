@@ -8,7 +8,9 @@ GROVE is a student study and career readiness companion. Its interface uses a qu
 2. Copy `.env.example` to `.env.local` and set the public frontend configuration.
 3. Start the Vite app with `npm run dev`; create a production bundle with `npm run build`.
 
-The frontend does not implement or modify the backend. `src/services/api.js` is the fetch client and `src/services/contracts.js` is the endpoint inventory. Set `VITE_AUTH_API_URL` to the backend API root (for example `https://api.example.com/api`) or to a URL ending in `/api/auth`. Set `VITE_STUDY_API_URL` to the study API root used by the existing task, event, and calendar methods. Keep `VITE_FEATURE_MOCKS=false` for real backend integration. Set it to `true` to use local mock storage for features whose APIs are still proposed. Mock mode is for local preview, not multi-device persistence.
+The frontend does not implement or modify the backend. `src/services/api.js` is the fetch client and `src/services/contracts.js` is the endpoint inventory. When frontend and backend share an origin, leave `VITE_AUTH_API_URL` and `VITE_STUDY_API_URL` unset to use `/api` and `/api/study`; the Vercel rewrite sends `/api/*` to the Express service. For separate hosts, set `VITE_AUTH_API_URL` to the backend API root (for example `https://api.example.com/api`) or to a URL ending in `/api/auth`, and set `VITE_STUDY_API_URL` to the study API root used by the existing task, event, and calendar methods. Keep `VITE_FEATURE_MOCKS=false` for real backend integration. Set it to `true` to use local mock storage for features whose APIs are still proposed. Mock mode is for local preview, not multi-device persistence.
+
+Vercel deploys the `server` Express service and the `willowio` Vite frontend from their respective repository roots. Requests under `/api/*` go to the server; all other paths go to the frontend. The optional `/ed-api` development proxy is not included in this deployment.
 
 ## Authentication contract
 

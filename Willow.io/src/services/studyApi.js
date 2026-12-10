@@ -1,6 +1,6 @@
 import { apiFetch, authHeaders, getSessionUserId } from './api'
 
-const API_BASE = import.meta.env.VITE_STUDY_API_URL || 'http://localhost:5000/api/study'
+const API_BASE = import.meta.env.VITE_STUDY_API_URL || '/api/study'
 const ED_RESEARCH_API = import.meta.env.VITE_ED_RESEARCH_API_URL || '/ed-api'
 // Keep every service request on the authenticated session.
 const fetch = apiFetch
