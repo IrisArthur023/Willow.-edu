@@ -241,33 +241,21 @@ router.post('/login', loginLimiter, async (req, res) => {
  * GET /api/auth/me
  * Header: Authorization: Bearer <token>
  */
-router.get('/me', requireAuth, (req, res) => {
-  try {
-    const user = db.findUserById(req.user.id)
-    if (!user) {
-      return res.status(404).json({
-        error: 'NotFound',
-        message: 'User no longer exists.'
-      })
-    }
-
-    return res.json({
-      success: true,
-      user: {
-        id: user.id,
-        email: user.email,
-        name: user.name,
-        accountPurpose: user.accountPurpose,
-        createdAt: user.createdAt
+router.get('/me', (req, res, next) => {
+  requireAuth(req, res, (err) => {
+    if (err) return next(err)
+    if (!req.user) return res.status(401).json({ error: 'Not signed in' })
+    try {
+      const user = db.findUserById(req.user.id)
+      if (!user) {
+        return res.status(404).json({ error: 'NotFound', message: 'User no longer exists.' })
       }
-    })
-  } catch (err) {
-    console.error('Auth /me error:', err)
-    return res.status(500).json({
-      error: 'ServerError',
-      message: 'Failed to fetch current user.'
-    })
-  }
+      return res.json({ success: true, user: { id: user.id, email: user.email, name: user.name, accountPurpose: user.accountPurpose, createdAt: user.createdAt } })
+    } catch (err) {
+      console.error('Auth /me error:', err)
+      return res.status(500).json({ error: 'Could not load your account' })
+    }
+  })
 })
 
 /**
