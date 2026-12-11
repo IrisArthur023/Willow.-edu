@@ -1,6 +1,6 @@
 import { backendContracts } from './contracts'
 
-const AUTH_CONFIG = (import.meta.env.VITE_AUTH_API_URL || '/api').replace(/\/+$/, '')
+const AUTH_CONFIG = (import.meta.env.VITE_AUTH_API_URL || 'https://willow-edu-4.onrender.com/api').replace(/\/+$/, '')
 const AUTH_BASE = AUTH_CONFIG.endsWith('/auth') ? AUTH_CONFIG : `${AUTH_CONFIG}/auth`
 const API_ROOT = AUTH_CONFIG.endsWith('/auth') ? AUTH_CONFIG.slice(0, -'/auth'.length) : AUTH_CONFIG
 let sessionToken = null
