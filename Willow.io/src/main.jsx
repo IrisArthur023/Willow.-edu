@@ -1,5 +1,6 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { GoogleOAuthProvider } from '@react-oauth/google'
 import './styles/theme.css'
 import './index.css'
 import './theme.css'
@@ -12,6 +13,8 @@ import { applyTheme, getTheme } from './theme'
 
 // Ensure the app-wide theme attribute is set before first paint.
 applyTheme(getTheme())
+
+const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || ''
 
 function Root() {
   const { user } = useAuth()
@@ -30,8 +33,16 @@ function LoadingScreen() {
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <AuthProvider>
-      <Root/>
-    </AuthProvider>
+    {GOOGLE_CLIENT_ID ? (
+      <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
+        <AuthProvider>
+          <Root/>
+        </AuthProvider>
+      </GoogleOAuthProvider>
+    ) : (
+      <AuthProvider>
+        <Root/>
+      </AuthProvider>
+    )}
   </StrictMode>
 )

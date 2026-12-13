@@ -13,6 +13,7 @@ export function getGoogleOAuthConfig() {
   const rawRedirectUri = clean(process.env.GOOGLE_REDIRECT_URI)
   const rawDriveRedirectUri = clean(process.env.GOOGLE_DRIVE_REDIRECT_URI)
   const rawSignInRedirectUri = clean(process.env.GOOGLE_SIGNIN_REDIRECT_URI)
+  const rawTasksRedirectUri = clean(process.env.GOOGLE_TASKS_REDIRECT_URI)
   const isProduction = process.env.NODE_ENV === 'production'
   if (isProduction && (!rawRedirectUri || !rawSignInRedirectUri)) {
     throw new Error('GOOGLE_REDIRECT_URI and GOOGLE_SIGNIN_REDIRECT_URI are required in production.')
@@ -21,6 +22,7 @@ export function getGoogleOAuthConfig() {
   const redirectUri = rawRedirectUri || 'http://localhost:5000/api/study/calendar/callback'
   const driveRedirectUri = rawDriveRedirectUri || 'http://localhost:5000/api/drive/callback'
   const signInRedirectUri = rawSignInRedirectUri || 'http://localhost:5000/api/auth/google/callback'
+  const tasksRedirectUri = rawTasksRedirectUri || 'http://localhost:5000/api/study/integrations/google/callback'
 
   return {
     clientId,
@@ -31,6 +33,7 @@ export function getGoogleOAuthConfig() {
     redirectUri,
     driveRedirectUri,
     signInRedirectUri,
+    tasksRedirectUri,
   }
 }
 
@@ -65,6 +68,29 @@ export async function exchangeGoogleCode({ code, redirectUri }) {
   const tokens = await response.json().catch(() => ({}))
   if (!response.ok || !tokens.access_token) {
     throw new Error(tokens.error_description || tokens.error || `Google token exchange failed with status ${response.status}.`)
+  }
+  return tokens
+}
+
+export async function refreshGoogleAccessToken(refreshToken) {
+  if (!refreshToken) throw new Error('No Google refresh token provided.')
+  const { clientId, clientSecret, tokenUri } = getGoogleOAuthConfig()
+  const response = await fetch(tokenUri, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      client_id: clientId,
+      client_secret: clientSecret,
+      refresh_token: refreshToken,
+      grant_type: 'refresh_token',
+    }),
+  })
+  const tokens = await response.json().catch(() => ({}))
+  if (!response.ok || !tokens.access_token) {
+    const err = new Error(tokens.error_description || tokens.error || `Google token refresh failed with status ${response.status}.`)
+    err.status = response.status
+    err.oauthError = tokens.error || null
+    throw err
   }
   return tokens
 }

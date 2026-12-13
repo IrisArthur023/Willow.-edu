@@ -53,6 +53,10 @@ export function migrateDriveTokensAtRest() {
   migrateEncryptedStore(driveStore, calendarTokenKey)
 }
 
+export function migrateGoogleTasksTokensAtRest() {
+  migrateEncryptedStore(googleTasksStore, calendarTokenKey)
+}
+
 export function migrateNotionTokensAtRest() {
   const store = notionStore.read()
   if (Object.keys(store).length === 0) return
@@ -140,6 +144,7 @@ const budgetsStore = getStore('budgets.json', {})
 const sessionsStore = getStore('study_sessions.json', [])
 const expensesStore = getStore('expenses.json', [])
 const calendarStore = getStore('calendar_tokens.json', {})
+const googleTasksStore = getStore('google_tasks_tokens.json', {})
 const driveStore = getStore('drive_tokens.json', {})
 const notionStore = getStore('notion_tokens.json', {})
 const inflightNotionRefreshes = new Map()
@@ -590,6 +595,80 @@ export const db = {
     const store = calendarStore.read()
     delete store[userId]
     calendarStore.write(store)
+    return { connected: false }
+  },
+
+  // Google Tasks Integration (tasks.readonly scope, encrypted at rest like Calendar tokens)
+  getGoogleTasksConnection(userId) {
+    if (!userId) return { connected: false }
+    const conn = googleTasksStore.read()[userId]
+    if (!conn || !conn.connected) return { connected: false }
+    return {
+      connected: true,
+      scope: 'https://www.googleapis.com/auth/tasks.readonly',
+      expiresAt: conn.expiry ? new Date(conn.expiry).toISOString() : null,
+      connectedAt: conn.connectedAt,
+      lastSync: conn.lastSync || null,
+    }
+  },
+
+  saveGoogleTasksConnection(userId, { accessToken, refreshToken, expiry }) {
+    if (!userId) return
+    const store = googleTasksStore.read()
+    const existing = store[userId] || {}
+    store[userId] = {
+      connected: true,
+      accessToken: encryptCalendarToken(accessToken),
+      refreshToken: encryptCalendarToken(refreshToken || decryptCalendarToken(existing.refreshToken)),
+      expiry,
+      connectedAt: existing.connectedAt || new Date().toISOString(),
+      lastSync: new Date().toISOString(),
+    }
+    googleTasksStore.write(store)
+    return { connected: true }
+  },
+
+  async getValidGoogleTasksAccessToken(userId) {
+    if (!userId) return null
+    const store = googleTasksStore.read()
+    const conn = store[userId]
+    if (!conn || !conn.connected) return null
+    const accessToken = decryptCalendarToken(conn.accessToken)
+    const refreshToken = decryptCalendarToken(conn.refreshToken)
+    const encryptedTokens = encryptCalendarConnectionTokens(conn)
+    if (encryptedTokens.changed) {
+      conn.accessToken = encryptedTokens.connection.accessToken
+      conn.refreshToken = encryptedTokens.connection.refreshToken
+      store[userId] = encryptedTokens.connection
+      googleTasksStore.write(store)
+    }
+    if (conn.expiry && conn.expiry > Date.now() + 60000 && conn.accessToken) {
+      return accessToken
+    }
+    if (!refreshToken) return accessToken
+    try {
+      const { refreshGoogleAccessToken } = await import('./googleOAuth.js')
+      const data = await refreshGoogleAccessToken(refreshToken)
+      conn.accessToken = encryptCalendarToken(data.access_token)
+      conn.expiry = Date.now() + (Number(data.expires_in) || 3600) * 1000
+      conn.lastSync = new Date().toISOString()
+      store[userId] = conn
+      googleTasksStore.write(store)
+      return data.access_token
+    } catch (err) {
+      console.error('Failed refreshing Google Tasks token:', err.message)
+      const reauthErr = new Error('Google Tasks authorization expired or was revoked. Please reconnect Google Tasks.')
+      reauthErr.code = 'GOOGLE_TASKS_REAUTH_REQUIRED'
+      reauthErr.status = 401
+      throw reauthErr
+    }
+  },
+
+  disconnectGoogleTasks(userId) {
+    if (!userId) return { connected: false }
+    const store = googleTasksStore.read()
+    delete store[userId]
+    googleTasksStore.write(store)
     return { connected: false }
   },
 
@@ -1331,6 +1410,7 @@ export const db = {
 
     // 5. Delete calendar & Notion connections
     this.disconnectCalendar(userId)
+    this.disconnectGoogleTasks(userId)
     this.disconnectNotion(userId)
     this.deleteNotionConnection(userId)
 

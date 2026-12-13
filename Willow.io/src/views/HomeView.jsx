@@ -1,7 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
+import { GoogleOAuthProvider } from "@react-oauth/google";
 import { useAuth } from "../AuthContext";
 import { studyApi } from "../services/studyApi";
+import { adaptGoogleTasks } from "../features/home/googleTasksAdapter";
+import { useGoogleTasks } from "../features/home/useGoogleTasks";
 import { eventDayKey, toDateKey } from "../features/planner/dateTime";
 import NewTaskSheet from "../features/tasks/NewTaskSheet";
 import "./HomeView.css";
@@ -108,9 +111,10 @@ function AnalogClock({ now }) {
   </svg>;
 }
 
-export default function HomeView() {
+function HomeDashboard() {
   const { user } = useAuth();
   const uid = user?.uid || user?.id;
+  const { googleTasks, status: googleStatus, login: loginGoogle } = useGoogleTasks();
   const [tasks, setTasks] = useState([]);
   const [events, setEvents] = useState([]);
   const [sessions, setSessions] = useState([]);
@@ -151,8 +155,12 @@ export default function HomeView() {
     return { id: `sample-${index}`, title, type, startMinutes, start: new Date(now.getFullYear(), now.getMonth(), now.getDate(), hour, minute).toISOString(), end: new Date(now.getFullYear(), now.getMonth(), now.getDate(), hour, minute + duration).toISOString() };
   });
 
+  // Google Tasks merge into the app task list (no dedupe: app and Google tasks are distinct sources).
+  const adaptedGoogleTasks = useMemo(() => adaptGoogleTasks(googleTasks), [googleTasks]);
+  const allTasks = [...tasks, ...adaptedGoogleTasks];
+
   // To-do list includes completed tasks so their strikethrough state remains visible.
-  const todoTasks = tasks
+  const todoTasks = allTasks
     .filter((task) => {
       const key = taskDayKey(task);
       return key && key <= todayKey;
@@ -175,6 +183,13 @@ export default function HomeView() {
   });
 
   async function toggleTask(task) {
+    if (task.source === "google") {
+      // Read-only: Google Tasks are synced with the tasks.readonly scope.
+      // To upgrade to bidirectional sync, request the write scope
+      // (https://www.googleapis.com/auth/tasks) and PATCH
+      // tasks/v1/lists/{task.listId}/tasks/{task.rawId} with { status: "completed" | "needsAction" }.
+      return;
+    }
     if (!uid || updatingTask === task.id) return;
     const done = ["done", "completed"].includes(
       String(task.status || "").toLowerCase(),
@@ -242,7 +257,10 @@ export default function HomeView() {
             <section className="home-now-card"><AnalogClock now={now}/><div><span>Now</span><strong>{`${String(now.getHours()).padStart(2,"0")}:${mm}`}</strong><small>{clockDate}</small></div></section>
             <section className="home-next-card"><p>Next up</p><h2>{nextTitle}</h2><span>{nextTime}{countdown !== null ? `, starts in ${countdown} minutes` : ""}</span></section>
             <section className="home-study-summary"><p>{studiedMinutes} minutes studied today</p><Link href="/settings/tracker" className="home-study-link">Log session</Link><button type="button" className="home-new-task" onClick={() => setSheetOpen(true)}>New task</button></section>
-            {todoTasks.length > 0 && <section className="home-mini-tasks" aria-label="Tasks due today">{todoTasks.slice(0,2).map(task => { const done = ["done", "completed"].includes(String(task.status || "").toLowerCase()); return <div className={`home-todo-row${done ? " is-done" : ""}`} key={task.id}><button type="button" className="home-check" onClick={() => toggleTask(task)} disabled={updatingTask === task.id} aria-pressed={done} aria-label={`Toggle ${task.title || task.name}`}/><span>{task.title || task.name}</span></div>; })}</section>}
+            {googleStatus === "idle" && <section className="home-google-connect"><p>Google Tasks</p><button type="button" onClick={() => loginGoogle()}>Connect Google Tasks</button></section>}
+            {googleStatus === "loading" && <p className="home-muted" role="status">Loading Google Tasks…</p>}
+            {googleStatus === "error" && <p className="home-error" role="alert">Couldn’t load Google Tasks. <button type="button" onClick={() => loginGoogle()}>Retry</button></p>}
+            {todoTasks.length > 0 && <section className="home-mini-tasks" aria-label="Tasks due today">{todoTasks.slice(0,2).map(task => { const done = ["done", "completed"].includes(String(task.status || "").toLowerCase()); const isGoogle = task.source === "google"; return <div className={`home-todo-row${done ? " is-done" : ""}`} key={task.id}><button type="button" className="home-check" onClick={() => toggleTask(task)} disabled={updatingTask === task.id} aria-pressed={done} aria-disabled={isGoogle ? true : undefined} title={isGoogle ? "Read-only — connect with write access to sync" : undefined} aria-label={`Toggle ${task.title || task.name}`}/><span>{task.title || task.name}</span>{isGoogle && <span className="home-todo-badge" aria-label="Google Tasks" title="Google Tasks">G</span>}</div>; })}</section>}
             <AIPetAvatar />
           </aside>
         </div>
@@ -256,5 +274,14 @@ export default function HomeView() {
         onCreated={(task) => setTasks((prev) => [task, ...prev])}
       />
     </div>
+  );
+}
+
+export default function HomeView() {
+  const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID || "";
+  return (
+    <GoogleOAuthProvider clientId={clientId}>
+      <HomeDashboard />
+    </GoogleOAuthProvider>
   );
 }

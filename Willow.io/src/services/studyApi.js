@@ -946,6 +946,50 @@ export const studyApi = {
     return this.getEvents(userId)
   },
 
+  // ── GOOGLE TASKS (tasks.readonly) ──
+  // The backend refreshes the stored refresh_token server-side; the client secret never ships to the browser.
+  google: {
+    async getTasksAccessToken(userId) {
+      const res = await fetch(`${API_BASE}/integrations/google/access-token`, { headers: getHeaders(userId) })
+      const data = await res.json().catch(() => ({}))
+      if (res.status === 404 || data.code === 'GOOGLE_TASKS_NOT_CONNECTED') return null
+      if (!res.ok) {
+        const error = new Error(data.message || 'Unable to get a Google Tasks access token.')
+        error.status = res.status
+        error.code = data.code || 'GOOGLE_TASKS_TOKEN_FAILED'
+        throw error
+      }
+      return data
+    },
+
+    async connectTasks(userId, returnTo = null) {
+      const uid = userId || getSessionUserId()
+      const body = { userId: uid }
+      if (returnTo) body.returnTo = returnTo
+      const res = await fetch(`${API_BASE}/integrations/google/connect`, {
+        method: 'POST',
+        headers: getHeaders(uid),
+        body: JSON.stringify(body),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok || !data.authorizationUrl) {
+        throw new Error(data.message || 'Unable to start Google Tasks connection.')
+      }
+      window.location.href = data.authorizationUrl
+      return data
+    },
+
+    async disconnectTasks(userId) {
+      const res = await fetch(`${API_BASE}/integrations/google/disconnect`, {
+        method: 'POST',
+        headers: getHeaders(userId),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data.message || 'Could not disconnect Google Tasks.')
+      return data
+    },
+  },
+
   // ── VOICE SETTINGS ──
   async getVoiceSettings(userId) {
     try {

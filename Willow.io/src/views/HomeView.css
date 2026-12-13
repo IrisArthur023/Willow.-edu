@@ -13,3 +13,13 @@
 @media(max-width:760px){.home-dash{margin:-8px -10px -88px;padding-bottom:90px}.home-topbar{align-items:flex-start;flex-direction:column;padding:14px 20px;gap:10px}.home-brand>span{font-size:2.1rem}.home-avatar{width:44px;height:44px}.home-avatar>span{width:29px;height:29px}.home-topnav{width:100%;gap:2px;overflow-x:auto}.home-topnav a{padding:10px 12px;font-size:.95rem;white-space:nowrap}.home-wrap{padding:30px 18px}.home-dash .home-title{font-size:3.2rem}.home-grid{grid-template-columns:minmax(0,1fr);gap:38px}.home-side{grid-column:auto;grid-template-columns:minmax(0,1fr)}.home-timeline,.home-hours,.home-phase-rail,.home-schedule{min-height:850px}.home-phase-rail{min-height:850px}.home-hours{font-size:.84rem}.home-event-card{left:12px;padding:12px;gap:9px}.home-event-card strong{font-size:1rem}.home-event-card em{font-size:.73rem;padding:7px 9px}.home-now-card{min-height:130px}.home-next-card h2{font-size:2.4rem}.home-mascot{width:170px}}
 @media(min-width:761px) and (max-width:900px){.home-grid{grid-template-columns:minmax(0,1fr)}.home-side{grid-column:auto}}
 @media(prefers-reduced-motion:reduce){.home-mascot,.mascot-face,.mascot-mouth{animation:none}}
+.home-google-connect{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:16px 18px;border:1px solid var(--border);border-radius:18px;background:var(--bg);color:var(--text)}
+.home-google-connect p{margin:0;font:1.15rem 'DM Serif Display',Georgia,serif}
+.home-google-connect button{padding:10px 16px;border:1px solid var(--border);border-radius:14px;background:var(--accent);color:#fff;font:600 .95rem 'DM Sans',sans-serif;cursor:pointer}
+.home-google-connect button:hover{opacity:.88}
+.home-muted{margin:0;color:var(--muted);font:1rem 'DM Serif Display',Georgia,serif}
+.home-error{margin:0;color:var(--text);font:1rem 'DM Serif Display',Georgia,serif}
+.home-error button{margin-left:6px;padding:6px 12px;border:1px solid var(--border);border-radius:12px;background:transparent;color:var(--accent);font:600 .9rem 'DM Sans',sans-serif;cursor:pointer}
+.home-error button:hover{background:var(--bg)}
+.home-todo-badge{flex:none;display:inline-grid;place-items:center;width:18px;height:18px;border:1px solid var(--border);border-radius:50%;background:var(--accent);color:#fff;font:700 .68rem 'DM Sans',sans-serif;line-height:1}
+.home-todo-row.is-done .home-todo-badge{text-decoration:none;color:#fff}

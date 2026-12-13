@@ -11,6 +11,8 @@ import {
 
 const router = Router()
 const pendingCalendarAuth = new Map()
+const pendingGoogleTasksAuth = new Map()
+const GOOGLE_TASKS_SCOPE = 'https://www.googleapis.com/auth/tasks.readonly'
 const EVENT_TYPES = new Set(['class', 'assignment', 'exam', 'study_session', 'lab', 'club', 'personal', 'break'])
 const TASK_STATUSES = new Set(['not_started', 'in_progress', 'done'])
 const TASK_PRIORITIES = new Set(['low', 'medium', 'high'])
@@ -48,9 +50,18 @@ function calendarReturnUrl(status, origin, returnPath = '/onboarding', reason = 
   return url.toString()
 }
 
+function googleTasksReturnUrl(status, origin, returnPath = '/', reason = '') {
+  const base = (origin || process.env.FRONTEND_URL || 'http://localhost:5174').trim().replace(/^["']|["']$/g, '').replace(/\/$/, '')
+  const safePath = returnPath && returnPath.startsWith('/') ? returnPath : '/'
+  const url = new URL(safePath, base)
+  url.searchParams.set('googleTasks', status)
+  if (reason) url.searchParams.set('googleTasksError', reason)
+  return url.toString()
+}
+
 // All study plan, time, and money routes require authentication
 router.use((req, res, next) => {
-  if (req.method === 'GET' && (req.path === '/calendar/callback' || req.path === '/calendar/callback/')) return next()
+  if (req.method === 'GET' && (req.path === '/calendar/callback' || req.path === '/calendar/callback/' || req.path === '/integrations/google/callback' || req.path === '/integrations/google/callback/')) return next()
   return requireAuth(req, res, next)
 })
 
@@ -502,6 +513,126 @@ router.post('/calendar/sync', async (req, res) => {
     })
   } catch (err) {
     return res.status(500).json({ error: 'ServerError', message: err.message, events: db.listCalendarEvents(req.user.id) })
+  }
+})
+
+// ── GOOGLE TASKS INTEGRATION (tasks.readonly, read-only sync) ──
+// Refresh-token exchange happens server-side only; GOOGLE_CLIENT_SECRET never leaves the server.
+router.get('/integrations/google/access-token', async (req, res) => {
+  try {
+    const conn = db.getGoogleTasksConnection(req.user.id)
+    if (!conn.connected) {
+      return res.status(404).json({
+        error: 'GoogleTasksNotConnected',
+        code: 'GOOGLE_TASKS_NOT_CONNECTED',
+        message: 'Google Tasks is not connected. Connect it first to load your Google tasks.',
+      })
+    }
+    const accessToken = await db.getValidGoogleTasksAccessToken(req.user.id)
+    if (!accessToken) {
+      return res.status(401).json({
+        error: 'GoogleTasksReauthRequired',
+        code: 'GOOGLE_TASKS_REAUTH_REQUIRED',
+        message: 'Google Tasks authorization expired. Please reconnect Google Tasks.',
+      })
+    }
+    const refreshed = db.getGoogleTasksConnection(req.user.id)
+    return res.json({
+      success: true,
+      accessToken,
+      expiresAt: refreshed.expiresAt || new Date(Date.now() + 3600 * 1000).toISOString(),
+    })
+  } catch (err) {
+    if (err.code === 'GOOGLE_TASKS_REAUTH_REQUIRED') {
+      return res.status(401).json({ error: 'GoogleTasksReauthRequired', code: err.code, message: err.message })
+    }
+    return res.status(500).json({ error: 'ServerError', message: err.message })
+  }
+})
+
+router.post('/integrations/google/connect', (req, res) => {
+  try {
+    const { clientId, tasksRedirectUri } = getGoogleOAuthConfig()
+    const state = randomBytes(32).toString('hex')
+
+    let returnOrigin = (process.env.FRONTEND_URL || 'http://localhost:5174').trim().replace(/^["']|["']$/g, '').replace(/\/$/, '')
+    let returnPath = '/'
+    if (req.headers.referer) {
+      try {
+        const refUrl = new URL(req.headers.referer)
+        returnOrigin = refUrl.origin
+        returnPath = refUrl.pathname || '/'
+      } catch {}
+    }
+    if (req.query.returnTo || req.body?.returnTo) {
+      returnPath = String(req.query.returnTo || req.body?.returnTo)
+    }
+
+    pendingGoogleTasksAuth.set(state, {
+      userId: req.user.id,
+      returnOrigin,
+      returnPath,
+      expiresAt: Date.now() + 10 * 60 * 1000,
+    })
+    for (const [key, value] of pendingGoogleTasksAuth) {
+      if (value.expiresAt <= Date.now()) pendingGoogleTasksAuth.delete(key)
+    }
+
+    const authorizationUrl = buildGoogleAuthorizationUrl({
+      clientId,
+      redirectUri: tasksRedirectUri,
+      scope: GOOGLE_TASKS_SCOPE,
+      state,
+      prompt: 'consent',
+    })
+
+    return res.json({ success: true, authorizationUrl })
+  } catch (err) {
+    return res.status(503).json({ error: 'GoogleOAuthUnavailable', message: err.message })
+  }
+})
+
+router.get('/integrations/google/callback', async (req, res) => {
+  const state = String(req.query.state || '')
+  const pending = pendingGoogleTasksAuth.get(state)
+  pendingGoogleTasksAuth.delete(state)
+
+  if (!pending || pending.expiresAt <= Date.now() || req.query.error || !req.query.code) {
+    const reason = req.query.error === 'access_denied'
+      ? 'access_denied'
+      : req.query.error
+        ? 'google_authorization_failed'
+        : !req.query.code
+          ? 'authorization_code_missing'
+          : 'state_expired'
+    return res.redirect(googleTasksReturnUrl('error', pending?.returnOrigin, pending?.returnPath, reason))
+  }
+
+  try {
+    const { tasksRedirectUri } = getGoogleOAuthConfig()
+    const tokens = await exchangeGoogleCode({
+      code: String(req.query.code || ''),
+      redirectUri: tasksRedirectUri,
+    })
+
+    db.saveGoogleTasksConnection(pending.userId, {
+      accessToken: tokens.access_token,
+      refreshToken: tokens.refresh_token,
+      expiry: Date.now() + (Number(tokens.expires_in) || 3600) * 1000,
+    })
+    return res.redirect(googleTasksReturnUrl('connected', pending.returnOrigin, pending.returnPath))
+  } catch (err) {
+    console.error('Google Tasks OAuth callback failed:', err.message)
+    return res.redirect(googleTasksReturnUrl('error', pending?.returnOrigin, pending?.returnPath, 'token_exchange_failed'))
+  }
+})
+
+router.post('/integrations/google/disconnect', (req, res) => {
+  try {
+    db.disconnectGoogleTasks(req.user.id)
+    return res.json({ success: true, ...db.getGoogleTasksConnection(req.user.id), message: 'Google Tasks tokens securely deleted.' })
+  } catch (err) {
+    return res.status(500).json({ error: 'ServerError', message: err.message })
   }
 })
 
