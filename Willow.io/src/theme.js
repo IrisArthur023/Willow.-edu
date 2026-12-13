@@ -1,15 +1,16 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
 const THEME_KEY = 'grove_theme'
 
 export function getTheme() {
   const stored = (() => { try { return localStorage.getItem(THEME_KEY) || localStorage.getItem('willow_theme') } catch { return null } })()
-  if (stored === 'light' || stored === 'dark') return stored
-  return window.matchMedia?.('(prefers-color-scheme: light)').matches ? 'light' : 'dark'
+  if (stored === 'light') return 'woods'
+  if (stored === 'dark' || stored === 'woods' || stored === 'mist') return stored
+  return 'dark'
 }
 
 export function applyTheme(theme) {
-  const next = theme === 'light' ? 'light' : 'dark'
+  const next = ['dark', 'woods', 'mist'].includes(theme) ? theme : 'dark'
   document.documentElement.dataset.theme = next
   try {
     localStorage.setItem(THEME_KEY, next)
@@ -17,34 +18,22 @@ export function applyTheme(theme) {
     // Theme still applies for this session if storage is unavailable.
   }
   const meta = document.querySelector('meta[name="theme-color"]')
-  if (meta) meta.setAttribute('content', next === 'light' ? '#F5F3EE' : '#20231F')
+  if (meta) meta.setAttribute('content', ({ dark: '#09162A', woods: '#314C3B', mist: '#1E2023' })[next])
 }
 
 export function useTheme() {
   const [theme, setThemeState] = useState(getTheme)
-  const userSelectedTheme = useRef((() => { try { return Boolean(localStorage.getItem(THEME_KEY) || localStorage.getItem('willow_theme')) } catch { return false } })())
 
   useEffect(() => {
     applyTheme(theme)
   }, [theme])
 
-  useEffect(() => {
-    const media = window.matchMedia?.('(prefers-color-scheme: light)')
-    if (!media) return undefined
-    if (userSelectedTheme.current) return undefined
-    const update = event => setThemeState(event.matches ? 'light' : 'dark')
-    media.addEventListener?.('change', update)
-    return () => media.removeEventListener?.('change', update)
-  }, [])
-
   const setTheme = useCallback((next) => {
-    userSelectedTheme.current = true
-    setThemeState(next === 'light' ? 'light' : 'dark')
+    setThemeState(['dark', 'woods', 'mist'].includes(next) ? next : 'dark')
   }, [])
 
   const toggleTheme = useCallback(() => {
-    userSelectedTheme.current = true
-    setThemeState((prev) => (prev === 'light' ? 'dark' : 'light'))
+    setThemeState((prev) => (prev === 'dark' ? 'woods' : prev === 'woods' ? 'mist' : 'dark'))
   }, [])
 
   return { theme, setTheme, toggleTheme }

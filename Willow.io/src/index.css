@@ -3444,17 +3444,6 @@ svg { flex-shrink: 0; }
   left: auto;
   z-index: 510;
 }
-@media (max-width: 700px) {
-  .app-main { padding: 8px 10px calc(154px + env(safe-area-inset-bottom, 0px)); }
-  .capsule-nav-wrapper { width: min(520px, calc(100vw - 20px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 8px); }
-  .capsule-nav--bottom { height: 124px; }
-  .capsule-nav--bottom .capsule-links { padding-right: 8px; padding-left: 8px; }
-  .capsule-nav--bottom .capsule-link { gap: 4px; font-size: 10px; }
-  .capsule-nav--bottom .capsule-link--calendar::before { width: 60px; height: 60px; top: -21px; }
-  .capsule-nav--bottom .capsule-link--calendar svg { top: -2px; }
-  .capsule-nav--bottom .capsule-menu-dropdown { right: 0; bottom: calc(100% + 12px); }
-}
-
 @media (min-width: 701px) {
   .app-layout--home .app-main {
     align-items: stretch;

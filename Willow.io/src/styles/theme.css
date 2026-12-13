@@ -199,6 +199,79 @@
 
 }
 
+/* User-selectable Grove palettes. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #09162A;
+  --surface: #152947;
+  --border: #3E5982;
+  --text: #F2EFE5;
+  --muted: #738197;
+  --accent: #B6B3A4;
+  --accent-text: #09162A;
+  --accent-hover: #FFFFFF;
+  --focus: #FFFFFF;
+  --surface-2: #254069;
+  --surface-raised: #254069;
+  --surface-sunk: #09162A;
+  --border-strong: #738197;
+  --sage: #B6B3A4;
+  --sage-soft: #254069;
+  --success: #B6B3A4;
+  --warning: #F2EFE5;
+  --danger: #F2EFE5;
+  --info: #738197;
+  --overlay-dark: #000000;
+}
+
+:root[data-theme="woods"] {
+  color-scheme: dark;
+  --bg: #314C3B;
+  --surface: #4C6B55;
+  --border: #92AA97;
+  --text: #F7F3EA;
+  --muted: #BDC9B8;
+  --accent: #E2DED2;
+  --accent-text: #314C3B;
+  --accent-hover: #F7F3EA;
+  --focus: #E2DED2;
+  --surface-2: #6D8C73;
+  --surface-raised: #6D8C73;
+  --surface-sunk: #314C3B;
+  --border-strong: #BDC9B8;
+  --sage: #E2DED2;
+  --sage-soft: #6D8C73;
+  --success: #BDC9B8;
+  --warning: #E2DED2;
+  --danger: #F7F3EA;
+  --info: #BDC9B8;
+  --overlay-dark: #17271D;
+}
+
+:root[data-theme="mist"] {
+  color-scheme: dark;
+  --bg: #1E2023;
+  --surface: #1E1F22;
+  --border: #47484C;
+  --text: #F2F2F0;
+  --muted: #B5B5B0;
+  --accent: #4C4E41;
+  --accent-text: #FFFFFF;
+  --accent-hover: #66685A;
+  --focus: #B5B5B0;
+  --surface-2: #47484C;
+  --surface-raised: #47484C;
+  --surface-sunk: #1E1F22;
+  --border-strong: #68696D;
+  --sage: #B5B5B0;
+  --sage-soft: #47484C;
+  --success: #B5B5B0;
+  --warning: #D2D0C5;
+  --danger: #E0B7B4;
+  --info: #B5B5B0;
+  --overlay-dark: #000000;
+}
+
 
 
 

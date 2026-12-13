@@ -61,10 +61,10 @@ export default function SettingsShell({ children }) {
             type="button"
             className="settings-theme-toggle"
             onClick={toggleTheme}
-            aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}
+            aria-label={`Change theme from ${theme}`}
           >
-            {theme === 'light' ? <Moon size={16} aria-hidden="true" /> : <Sun size={16} aria-hidden="true" />}
-            <span>Switch to {theme === 'light' ? 'dark' : 'light'} mode</span>
+            {theme === 'woods' ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
+            <span>Theme: {theme[0].toUpperCase() + theme.slice(1)} · Change</span>
           </button>
         </div>
         {children}

@@ -1,0 +1,94 @@
+/* Mobile layout overrides for Grove.
+   Keep desktop and shared component styles in their existing stylesheets. */
+
+@media (max-width: 700px) {
+  html,
+  body,
+  #root {
+    width: 100%;
+    min-width: 320px;
+    min-height: 100%;
+  }
+
+  body {
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
+  .app-layout {
+    width: 100%;
+    min-width: 0;
+    height: 100svh;
+    overflow: hidden;
+  }
+
+  .app-main {
+    min-width: 0;
+    padding: 8px 10px calc(154px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .capsule-nav-wrapper {
+    width: min(520px, calc(100vw - 20px));
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 8px);
+  }
+
+  .capsule-nav--bottom {
+    height: 124px;
+  }
+
+  .capsule-nav--bottom .capsule-links {
+    padding-right: 8px;
+    padding-left: 8px;
+  }
+
+  .capsule-nav--bottom .capsule-link {
+    gap: 4px;
+    font-size: 10px;
+  }
+
+  .capsule-nav--bottom .capsule-link--calendar::before {
+    width: 60px;
+    height: 60px;
+    top: -21px;
+  }
+
+  .capsule-nav--bottom .capsule-link--calendar svg {
+    top: -2px;
+  }
+
+  .capsule-nav--bottom .capsule-menu-dropdown {
+    right: 0;
+    bottom: calc(100% + 12px);
+  }
+
+  .view,
+  .app-main > * {
+    min-width: 0;
+  }
+
+  input,
+  select,
+  textarea,
+  button {
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 480px) {
+  :root {
+    font-size: 14px;
+  }
+
+  .app-main {
+    padding-right: 8px;
+    padding-left: 8px;
+  }
+
+  .capsule-nav-wrapper {
+    width: calc(100vw - 16px);
+  }
+
+  h1 {
+    font-size: 1.55rem;
+  }
+}
