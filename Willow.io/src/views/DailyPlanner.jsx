@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'wouter'
-import { ArrowUpRight, ArrowRight, BookOpen, Check, Compass, Sparkles, Sprout, Target } from 'lucide-react'
+import { ArrowUpRight, ArrowRight, BookOpen, Check, Compass, ExternalLink, Send, Sparkles, Sprout, Target } from 'lucide-react'
 import { studyApi } from '../services/studyApi'
 import { featureApi } from '../services/featureApi'
 import { eventDayKey, layoutEvents, toDateKey } from '../features/planner/dateTime'
@@ -24,6 +24,9 @@ export default function DailyPlanner({ uid, tasks, setTasks, events, today }) {
   const [savingNote, setSavingNote] = useState(false)
   const [plannerError, setPlannerError] = useState('')
   const [noteMessage, setNoteMessage] = useState('')
+  const [noteUrl, setNoteUrl] = useState('')
+  const [notionConnected, setNotionConnected] = useState(false)
+  const [exportingNoteId, setExportingNoteId] = useState('')
 
   useEffect(() => {
     const tick = window.setInterval(() => setClockNow(new Date()), 1000)
@@ -34,6 +37,7 @@ export default function DailyPlanner({ uid, tasks, setTasks, events, today }) {
     if (!uid) return
     let active = true
     studyApi.getNotes(uid).then(value => { if (active) setNotes((value || []).slice(0, 3)) }).catch(() => {})
+    studyApi.notionStatus(uid).then(status => { if (active) setNotionConnected(Boolean(status.connected)) }).catch(() => { if (active) setNotionConnected(false) })
     featureApi.list(uid, 'habits').then(async value => {
       if (!active) return
       let list = value || []
@@ -109,9 +113,20 @@ export default function DailyPlanner({ uid, tasks, setTasks, events, today }) {
     setSavingNote(true); setPlannerError('')
     try {
       const note = await studyApi.createNote(uid, { body: noteDraft.trim() })
-      setNotes(current => [note, ...current].slice(0, 3)); setNoteDraft(''); setNoteMessage('Note saved.')
+      setNotes(current => [note, ...current].slice(0, 3)); setNoteDraft(''); setNoteUrl(''); setNoteMessage('Note saved.')
     } catch (error) { setPlannerError(error.message || 'Could not save your note.') }
     finally { setSavingNote(false) }
+  }
+
+  async function exportNote(note) {
+    setExportingNoteId(note.id); setPlannerError(''); setNoteMessage(''); setNoteUrl('')
+    try {
+      const result = await studyApi.notionExport(uid, note.id)
+      setNoteMessage('Note sent to Notion.')
+      setNoteUrl(result.url || '')
+    } catch (error) {
+      setPlannerError(error.message || 'Could not send this note to Notion.')
+    } finally { setExportingNoteId('') }
   }
 
   async function saveGoal(event) {
@@ -152,7 +167,7 @@ export default function DailyPlanner({ uid, tasks, setTasks, events, today }) {
         <article className="grove-planner-panel grove-habits-panel"><div className="grove-panel-heading"><div><p className="grove-panel-kicker">WEEKLY RHYTHM</p><h3>Gentle habits</h3></div><Sparkles size={17} /></div>{habits.length ? <div className="grove-habits-grid"><span />{WEEKDAYS.map((day, index) => <span className="grove-habit-day" key={day}>{day[0]}</span>)}{habits.slice(0, 4).map(habit => <HabitRow key={habit.id} habit={habit} weekKeys={weekKeys} toggleHabit={toggleHabit} />)}</div> : <p className="grove-card-copy">A little routine can help. Habit tracking is ready to connect when your habits endpoint is enabled.</p>}</article>
         <article className="grove-planner-panel grove-clock-panel"><p className="grove-panel-kicker">A MOMENT IN TIME</p><div className="grove-clock-digits" aria-label={clockNow.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}>{clockNow.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div><p>{clockNow.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</p><span className="grove-clock-sun">✳</span></article>
         <article className="grove-planner-panel grove-week-panel"><div className="grove-panel-heading"><div><p className="grove-panel-kicker">ACROSS YOUR GROVE</p><h3>This week</h3></div><Compass size={17} /></div>{weekItems.length ? <ul className="grove-week-list">{weekItems.map((item, index) => <li key={`${item.group}-${item.label}-${index}`}><small>{item.group}</small><span>{item.label}</span></li>)}</ul> : <p className="grove-card-copy">Study, calendar, career, and pod next steps will gather here as you add them.</p>}</article>
-        <article className="grove-planner-panel grove-notes-panel"><div className="grove-panel-heading"><div><p className="grove-panel-kicker">A PLACE TO REMEMBER</p><h3>Notes</h3></div><BookOpen size={17} /></div>{notes.map(note => <p className="grove-note-item" key={note.id}>{note.title || note.snippet || note.body?.slice(0, 70)}</p>)}<form onSubmit={saveNote}><label className="sr-only" htmlFor="grove-note">Add a note</label><textarea id="grove-note" value={noteDraft} onChange={event => setNoteDraft(event.target.value)} rows={2} maxLength={1000} placeholder="Leave yourself a thought…" /><button type="submit" disabled={savingNote}>{savingNote ? 'Saving…' : 'Save note'} <ArrowRight size={14} /></button></form>{noteMessage && <p role="status" className="grove-note-message">{noteMessage}</p>}</article>
+        <article className="grove-planner-panel grove-notes-panel"><div className="grove-panel-heading"><div><p className="grove-panel-kicker">A PLACE TO REMEMBER</p><h3>Notes</h3></div><BookOpen size={17} /></div>{notes.map(note => <div className="grove-note-row" key={note.id}><p className="grove-note-item">{note.title || note.snippet || note.body?.slice(0, 70)}</p>{notionConnected && <button type="button" className="grove-note-export" onClick={() => exportNote(note)} disabled={Boolean(exportingNoteId)} aria-label={`Send ${note.title || 'note'} to Notion`}><Send size={12} aria-hidden="true" />{exportingNoteId === note.id ? 'Sending…' : 'Send to Notion'}</button>}</div>)}<form onSubmit={saveNote}><label className="sr-only" htmlFor="grove-note">Add a note</label><textarea id="grove-note" value={noteDraft} onChange={event => setNoteDraft(event.target.value)} rows={2} maxLength={1000} placeholder="Leave yourself a thought…" /><button type="submit" disabled={savingNote}>{savingNote ? 'Saving…' : 'Save note'} <ArrowRight size={14} /></button></form>{noteMessage && <p role="status" className="grove-note-message">{noteMessage} {noteUrl && <a href={noteUrl} target="_blank" rel="noreferrer">Open in Notion <ExternalLink size={11} aria-hidden="true" /></a>}</p>}</article>
         <article className="grove-planner-panel grove-goals-panel"><div className="grove-panel-heading"><div><p className="grove-panel-kicker">SEMESTER, IN VIEW</p><h3>One thing to grow toward</h3></div><Sprout size={17} /></div>{goals.slice(0, 2).map(goal => <p className="grove-note-item" key={goal.id}>{goal.title}</p>)}<form onSubmit={saveGoal}><label className="sr-only" htmlFor="grove-goal">Add a semester goal</label><input id="grove-goal" value={goalDraft} onChange={event => setGoalDraft(event.target.value)} maxLength={160} placeholder="Add a semester goal…" /><button type="submit">Save goal <ArrowRight size={14} /></button></form></article>
         <article className="grove-planner-panel grove-reflection-panel"><div className="grove-panel-heading"><div><p className="grove-panel-kicker">A WEEKLY PAUSE</p><h3>Notice how you’re growing</h3></div><Sparkles size={17} /></div>{reflections.some(item => item.weekOf === weekKeys[0]) ? <p className="grove-card-copy">Your reflection for this week is saved. You can add another thought whenever you like.</p> : <form onSubmit={saveReflection}><label>What felt good this week?<textarea rows={2} value={reflectionAnswers[0]} onChange={event => setReflectionAnswers([event.target.value, reflectionAnswers[1], reflectionAnswers[2]])} /></label><label>What felt challenging?<textarea rows={2} value={reflectionAnswers[1]} onChange={event => setReflectionAnswers([reflectionAnswers[0], event.target.value, reflectionAnswers[2]])} /></label><label>What would you like to try next?<textarea rows={2} value={reflectionAnswers[2]} onChange={event => setReflectionAnswers([reflectionAnswers[0], reflectionAnswers[1], event.target.value])} /></label><button type="submit" disabled={savingReflection}>{savingReflection ? 'Saving…' : 'Save reflection'} <ArrowRight size={14} /></button></form>}</article>
       </div>

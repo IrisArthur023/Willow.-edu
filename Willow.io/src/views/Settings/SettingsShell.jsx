@@ -8,6 +8,7 @@ import {
   FolderOpen,
   LifeBuoy,
   MessageCircle,
+  Link2,
 } from 'lucide-react'
 
 const SECTIONS = [
@@ -15,6 +16,7 @@ const SECTIONS = [
   { id: 'tracker',    label: 'Study tracker',    path: '/settings/tracker',    Icon: BookOpen },
   { id: 'telegram',   label: 'Telegram alerts',  path: '/settings/telegram',   Icon: MessageCircle },
   { id: 'documents',  label: 'Documents',        path: '/settings/documents',  Icon: FolderOpen },
+  { id: 'notion',     label: 'Notion',           path: '/settings/notion',     Icon: Link2 },
   { id: 'support',    label: 'Contact support',  path: '/settings/support',    Icon: LifeBuoy },
 ]
 

@@ -2,6 +2,7 @@ import { Router } from 'express'
 import { randomBytes } from 'node:crypto'
 import { db } from '../db.js'
 import { requireAuth } from '../auth.js'
+import { assertNotionEncryptionKey, notion, toBlocks } from '../notion.js'
 import {
   getGoogleOAuthConfig,
   exchangeGoogleCode,
@@ -524,6 +525,124 @@ router.delete('/notes/:id', (req, res) => {
   const deleted = db.deleteNote(req.user.id, req.params.id)
   if (!deleted) return res.status(404).json({ error: 'NotFound', message: 'Note not found.' })
   return res.json({ success: true })
+})
+
+// ── NOTION DATABASE INTEGRATION (per-user internal integration token) ──
+router.post('/integrations/notion', async (req, res) => {
+  const apiKey = typeof req.body?.apiKey === 'string' ? req.body.apiKey.trim() : ''
+  const rawDatabaseId = typeof req.body?.databaseId === 'string' ? req.body.databaseId.trim() : ''
+  const databaseId = rawDatabaseId.replace(/-/g, '')
+  if (!/^\S{20,200}$/.test(apiKey) || !/^(secret_|ntn_)/.test(apiKey)) {
+    return res.status(400).json({ error: 'ValidationError', message: 'Enter a valid Notion integration key beginning with secret_ or ntn_.' })
+  }
+  if (!/^[\da-f]{32}$/i.test(databaseId)) {
+    return res.status(400).json({ error: 'ValidationError', message: 'Enter a valid 32-character Notion database ID.' })
+  }
+
+  try {
+    assertNotionEncryptionKey()
+  } catch {
+    return res.status(500).json({ error: 'NotionConfigurationError', message: 'Notion key encryption is not configured on this server.' })
+  }
+
+  try {
+    const [self, database] = await Promise.all([
+      notion(apiKey, '/users/me'),
+      notion(apiKey, `/databases/${encodeURIComponent(databaseId)}`),
+    ])
+    if (!database?.properties || !Object.values(database.properties).some(property => property.type === 'title')) {
+      return res.status(400).json({ error: 'ValidationError', message: 'That database does not have an accessible title property.' })
+    }
+    const workspaceName = self.bot?.workspace_name || self.workspace_name || self.name || 'Notion workspace'
+    db.saveNotionConnection(req.user.id, { apiKey, databaseId, workspaceName })
+    return res.json({ success: true, workspaceName })
+  } catch {
+    return res.status(400).json({
+      error: 'NotionConnectionError',
+      message: 'Could not connect to Notion. Check the integration key and make sure the database is shared with the integration via Connections.',
+    })
+  }
+})
+
+router.get('/integrations/notion', (req, res) => {
+  const connection = db.getNotionConnection(req.user.id, { apiKeyOnly: true })
+  return res.json({ connected: connection.connected, workspaceName: connection.workspaceName || null })
+})
+
+router.delete('/integrations/notion', (req, res) => {
+  return res.json(db.deleteNotionConnection(req.user.id))
+})
+
+router.post('/integrations/notion/export/:noteId', async (req, res) => {
+  const note = db.getNote(req.user.id, req.params.noteId)
+  if (!note || note.deletedAt || note.deleted_at) {
+    return res.status(404).json({ error: 'NotFound', message: 'Note not found.' })
+  }
+  const connection = db.getNotionDatabaseConnection(req.user.id)
+  const token = db.getNotionApiKey(req.user.id)
+  if (!connection.connected || !token) {
+    return res.status(400).json({ error: 'NotionNotConnected', message: 'Connect a Notion database in Settings first.' })
+  }
+  try {
+    const database = await notion(token, `/databases/${encodeURIComponent(connection.databaseId)}`)
+    const titleProperty = Object.entries(database.properties || {}).find(([, property]) => property.type === 'title')
+    if (!titleProperty) throw new Error('The connected database has no title property.')
+    const [propertyName] = titleProperty
+    const page = await notion(token, '/pages', {
+      method: 'POST',
+      body: {
+        parent: { database_id: connection.databaseId },
+        properties: { [propertyName]: { title: [{ type: 'text', text: { content: note.title || 'Untitled' } }] } },
+        children: toBlocks(note.body),
+      },
+    })
+    return res.json({ success: true, url: page.url })
+  } catch {
+    return res.status(502).json({ error: 'NotionExportError', message: 'Could not export this note to Notion. Check the database connection and try again.' })
+  }
+})
+
+router.post('/integrations/notion/import', async (req, res) => {
+  const connection = db.getNotionDatabaseConnection(req.user.id)
+  const token = db.getNotionApiKey(req.user.id)
+  if (!connection.connected || !token) {
+    return res.status(400).json({ error: 'NotionNotConnected', message: 'Connect a Notion database in Settings first.' })
+  }
+  try {
+    let imported = 0
+    let cursor
+    do {
+      const query = await notion(token, `/databases/${encodeURIComponent(connection.databaseId)}/query`, {
+        method: 'POST',
+        body: cursor ? { start_cursor: cursor } : {},
+      })
+      for (const page of query.results || []) {
+        if (db.getNoteByNotionPageId(req.user.id, page.id)) continue
+        const titleProperty = Object.values(page.properties || {}).find(property => property.type === 'title')
+        const title = (titleProperty?.title || []).map(item => item.plain_text || '').join('').trim() || 'Untitled'
+        const lines = []
+        let blockCursor
+        do {
+          const suffix = blockCursor ? `?start_cursor=${encodeURIComponent(blockCursor)}` : ''
+          const children = await notion(token, `/blocks/${encodeURIComponent(page.id)}/children${suffix}`)
+          for (const block of children.results || []) {
+            const blockData = block[block.type] || {}
+            const richText = blockData.rich_text || blockData.title
+            const content = Array.isArray(richText) ? richText : []
+            const line = content.map(item => item.plain_text || '').join('')
+            if (line) lines.push(line)
+          }
+          blockCursor = children.has_more ? children.next_cursor : null
+        } while (blockCursor)
+        db.createNote(req.user.id, { body: `# ${title}${lines.length ? `\n\n${lines.join('\n\n')}` : ''}`, notionPageId: page.id })
+        imported += 1
+      }
+      cursor = query.has_more ? query.next_cursor : null
+    } while (cursor)
+    return res.json({ success: true, count: imported })
+  } catch {
+    return res.status(502).json({ error: 'NotionImportError', message: 'Could not import pages from Notion. Check the database connection and try again.' })
+  }
 })
 
 // ── DOCUMENTS ──

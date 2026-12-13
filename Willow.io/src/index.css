@@ -2287,6 +2287,9 @@ svg { flex-shrink: 0; }
   padding: 22px 24px 26px;
 }
 
+.notion-connection-status { display:flex; align-items:center; gap:8px; color:var(--success); font-size:.9rem; }
+.notion-integration-error { margin-top:12px; color:var(--danger); font-size:.88rem; }
+
 .section-panel-header h2 { font-size: 1.12rem; }
 
 .section-panel-sub {

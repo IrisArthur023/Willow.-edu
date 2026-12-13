@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
+import { decrypt as decryptNotionToken, encrypt as encryptNotionToken } from './notion.js'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
@@ -593,7 +594,8 @@ export const db = {
   },
 
   // Notion Public OAuth Connection (encrypted per-user tokens + refresh token rotation)
-  getNotionConnection(userId) {
+  getNotionConnection(userId, { apiKeyOnly = false } = {}) {
+    if (apiKeyOnly) return this.getNotionDatabaseConnection(userId)
     if (!userId) return { connected: false }
     const store = notionStore.read()
     const conn = store[userId]
@@ -616,8 +618,56 @@ export const db = {
     }
   },
 
+  getNotionDatabaseConnection(userId) {
+    if (!userId) return { connected: false }
+    const connection = notionStore.read()[userId]?.apiKeyConnection
+    if (!connection?.tokenEnc || !connection.databaseId) return { connected: false }
+    return {
+      connected: true,
+      databaseId: connection.databaseId,
+      workspaceName: connection.workspaceName || 'Notion workspace',
+      connectedAt: connection.connectedAt,
+    }
+  },
+
+  getNotionApiKey(userId) {
+    if (!userId) return null
+    const connection = notionStore.read()[userId]?.apiKeyConnection
+    if (!connection?.tokenEnc) return null
+    return decryptNotionToken(connection.tokenEnc)
+  },
+
+  saveNotionDatabaseConnection(userId, { apiKey, databaseId, workspaceName }) {
+    if (!userId) return null
+    const store = notionStore.read()
+    const existing = store[userId] || {}
+    existing.apiKeyConnection = {
+      tokenEnc: encryptNotionToken(apiKey),
+      databaseId,
+      workspaceName: workspaceName || 'Notion workspace',
+      connectedAt: new Date().toISOString(),
+    }
+    store[userId] = existing
+    notionStore.write(store)
+    return this.getNotionDatabaseConnection(userId)
+  },
+
+  deleteNotionConnection(userId) {
+    if (!userId) return { connected: false }
+    const store = notionStore.read()
+    if (store[userId]) {
+      delete store[userId].apiKeyConnection
+      if (!store[userId].connected) delete store[userId]
+      notionStore.write(store)
+    }
+    return { connected: false }
+  },
+
   saveNotionConnection(userId, tokenPayload = {}) {
     if (!userId) return null
+    if (typeof tokenPayload.apiKey === 'string') {
+      return this.saveNotionDatabaseConnection(userId, tokenPayload)
+    }
     const key = notionTokenKey()
     const store = notionStore.read()
     const existing = store[userId] || {}
@@ -630,6 +680,7 @@ export const db = {
 
     const ownerUser = tokenPayload.owner?.user || {}
     store[userId] = {
+      apiKeyConnection: existing.apiKeyConnection,
       connected: true,
       accessToken: encryptToken(tokenPayload.access_token, key),
       refreshToken: encryptToken(nextRefreshToken, key),
@@ -735,7 +786,22 @@ export const db = {
   disconnectNotion(userId) {
     if (!userId) return
     const store = notionStore.read()
-    delete store[userId]
+    if (store[userId]) {
+      delete store[userId].connected
+      delete store[userId].accessToken
+      delete store[userId].refreshToken
+      delete store[userId].expiresAt
+      delete store[userId].workspaceId
+      delete store[userId].workspaceName
+      delete store[userId].workspaceIcon
+      delete store[userId].botId
+      delete store[userId].ownerName
+      delete store[userId].ownerEmail
+      delete store[userId].needsReauth
+      delete store[userId].connectedAt
+      delete store[userId].lastSync
+      if (!store[userId].apiKeyConnection) delete store[userId]
+    }
     notionStore.write(store)
     return { connected: false }
   },
@@ -855,6 +921,7 @@ export const db = {
           updated_at: note.updatedAt || note.updated_at,
           deletedAt: note.deletedAt || note.deleted_at || null,
           deleted_at: note.deletedAt || note.deleted_at || null,
+          notionPageId: note.notionPageId || null,
           title,
           snippet,
         }
@@ -888,6 +955,7 @@ export const db = {
       updated_at: note.updatedAt || note.updated_at,
       deletedAt: note.deletedAt || note.deleted_at || null,
       deleted_at: note.deletedAt || note.deleted_at || null,
+      notionPageId: note.notionPageId || null,
       title,
       snippet,
     }
@@ -906,6 +974,7 @@ export const db = {
       sessionId: sessionId || null,
       body: String(data.body || ''),
       pinned: Boolean(data.pinned),
+      notionPageId: data.notionPageId || null,
       createdAt: now,
       updatedAt: now,
       deletedAt: null,
@@ -923,6 +992,7 @@ export const db = {
       session_id: note.sessionId,
       body: note.body,
       pinned: note.pinned,
+      notionPageId: note.notionPageId,
       createdAt: note.createdAt,
       created_at: note.createdAt,
       updatedAt: note.updatedAt,
@@ -932,6 +1002,12 @@ export const db = {
       title,
       snippet,
     }
+  },
+
+  getNoteByNotionPageId(userId, notionPageId) {
+    if (!userId || !notionPageId) return null
+    const note = notesStore.read().find(item => item.userId === userId && item.notionPageId === notionPageId)
+    return note ? this.getNote(userId, note.id) : null
   },
 
   updateNote(userId, id, patch = {}) {
@@ -1256,6 +1332,7 @@ export const db = {
     // 5. Delete calendar & Notion connections
     this.disconnectCalendar(userId)
     this.disconnectNotion(userId)
+    this.deleteNotionConnection(userId)
 
     // 6. Delete voice
     const voice = voiceSettingsStore.read()

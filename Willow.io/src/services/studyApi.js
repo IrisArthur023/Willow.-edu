@@ -41,6 +41,43 @@ function noteTitleFromBody(body = '') {
 }
 
 export const studyApi = {
+  async notionStatus(userId) {
+    const res = await apiFetch(`${API_BASE}/integrations/notion`, { headers: getHeaders(userId) })
+    const data = await res.json().catch(() => ({}))
+    if (!res.ok) throw new Error(data.message || 'Unable to check the Notion connection.')
+    return data
+  },
+
+  async notionConnect(userId, { apiKey, databaseId }) {
+    const res = await apiFetch(`${API_BASE}/integrations/notion`, {
+      method: 'POST', headers: getHeaders(userId), body: JSON.stringify({ apiKey, databaseId }),
+    })
+    const data = await res.json().catch(() => ({}))
+    if (!res.ok) throw new Error(data.message || 'Unable to connect Notion.')
+    return data
+  },
+
+  async notionDisconnect(userId) {
+    const res = await apiFetch(`${API_BASE}/integrations/notion`, { method: 'DELETE', headers: getHeaders(userId) })
+    const data = await res.json().catch(() => ({}))
+    if (!res.ok) throw new Error(data.message || 'Unable to disconnect Notion.')
+    return data
+  },
+
+  async notionExport(userId, noteId) {
+    const res = await apiFetch(`${API_BASE}/integrations/notion/export/${encodeURIComponent(noteId)}`, { method: 'POST', headers: getHeaders(userId) })
+    const data = await res.json().catch(() => ({}))
+    if (!res.ok) throw new Error(data.message || 'Unable to export note to Notion.')
+    return data
+  },
+
+  async notionImport(userId) {
+    const res = await apiFetch(`${API_BASE}/integrations/notion/import`, { method: 'POST', headers: getHeaders(userId), body: JSON.stringify({}) })
+    const data = await res.json().catch(() => ({}))
+    if (!res.ok) throw new Error(data.message || 'Unable to import notes from Notion.')
+    return data
+  },
+
   // Student calendar and task data. Local copies keep the core planner usable offline.
   async getEvents(userId) {
     try {
