@@ -9,17 +9,17 @@
 }
 
 .home-dash {
-  --home-bg: #f3f2ee;
-  --home-text: #33332f;
-  --home-muted: #605f59;
-  --home-line: #dedcd5;
-  --home-green: #3f6b53;
-  --home-green-dark: #2f5a43;
-  --home-green-tint: #e6ede8;
-  --home-focus: #6b4f8a;
-  --home-steady: #2f6f8f;
-  --home-recharge: #a85a24;
-  --home-wind: #9b3d3d;
+  --home-bg: var(--bg);
+  --home-text: var(--text);
+  --home-muted: var(--muted);
+  --home-line: var(--border);
+  --home-green: var(--accent);
+  --home-green-dark: var(--accent-hover);
+  --home-green-tint: var(--sage-soft);
+  --home-focus: var(--violet);
+  --home-steady: var(--sky);
+  --home-recharge: var(--terracotta);
+  --home-wind: var(--wind-down);
   min-height: 1440px;
   background: var(--home-bg);
   color: var(--home-text);
@@ -50,7 +50,7 @@
   align-items: center;
   gap: 20px;
   border-bottom: 1px solid var(--home-line);
-  background: #fff;
+  background: var(--surface);
 }
 
 .home-brand {
@@ -86,8 +86,8 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: #d8b988;
-  color: #33332f;
+  background: var(--avatar-warm);
+  color: var(--accent-text);
   text-decoration: none;
   font: 400 24px/1 "Kalam", cursive;
 }
@@ -102,7 +102,7 @@
   place-items: center;
   border: 1px solid var(--home-line);
   border-radius: 50%;
-  background: #fff;
+  background: var(--surface);
   color: var(--home-text);
 }
 
@@ -200,7 +200,7 @@
 .home-next-card {
   border: 1px solid var(--home-line);
   border-radius: 18px;
-  background: #fff;
+  background: var(--surface);
 }
 
 .home-next-card {
@@ -248,7 +248,7 @@
   padding: 7px 8px;
   border: 1px solid var(--home-green);
   border-radius: 999px;
-  background: #fff;
+  background: var(--surface);
   color: var(--home-green-dark);
   cursor: pointer;
   font-size: 12px;
@@ -256,7 +256,7 @@
 
 .home-pomodoro-modes button.is-active {
   background: var(--home-green);
-  color: #fff;
+  color: var(--accent-text);
 }
 
 .home-pomodoro-ring {
@@ -346,13 +346,13 @@
 .home-pomodoro-start {
   border: 1px solid var(--home-green);
   background: var(--home-green);
-  color: #fff;
+  color: var(--accent-text);
 }
 
 .home-pomodoro-reset {
   margin-top: 8px;
   border: 1px solid var(--home-green);
-  background: #fff;
+  background: var(--surface);
   color: var(--home-green-dark);
 }
 
@@ -490,7 +490,7 @@
   top: -5px;
   width: 12px;
   height: 12px;
-  border: 2px solid #fff;
+  border: 2px solid var(--surface);
   border-radius: 50%;
   background: var(--home-text);
 }
@@ -507,7 +507,7 @@
   padding: 10px 14px;
   border: 1px solid var(--home-line);
   border-radius: 14px;
-  background: #fff;
+  background: var(--surface);
   color: var(--home-text);
 }
 
@@ -540,7 +540,7 @@
   padding: 0;
   border: 2px solid var(--item-color);
   border-radius: 50%;
-  background: #fff;
+  background: var(--surface);
   cursor: pointer;
 }
 
@@ -599,7 +599,7 @@
   overflow: hidden;
   border-radius: 18px;
   background: var(--home-green);
-  color: #fff;
+  color: var(--accent-text);
 }
 
 .home-week-header {
@@ -607,7 +607,7 @@
   display: grid;
   grid-template-columns: repeat(7, 1fr);
   align-items: center;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.45);
+  border-bottom: 1px solid color-mix(in srgb, var(--accent-text) 45%, transparent);
 }
 
 .home-week-header > div {
@@ -630,8 +630,8 @@
 }
 
 .home-week-header .is-today strong {
-  background: #fff;
-  color: var(--home-green-dark);
+  background: var(--accent-text);
+  color: var(--accent);
 }
 
 .home-week-grid {
@@ -643,16 +643,16 @@
 .home-week-column {
   position: relative;
   min-width: 0;
-  border-left: 1px solid rgba(255, 255, 255, 0.18);
-  background-image: repeating-linear-gradient(to bottom, rgba(255, 255, 255, 0.45) 0 1px, transparent 1px 56px);
+  border-left: 1px solid color-mix(in srgb, var(--accent-text) 18%, transparent);
+  background-image: repeating-linear-gradient(to bottom, color-mix(in srgb, var(--accent-text) 45%, transparent) 0 1px, transparent 1px 56px);
 }
 
 .home-week-column:first-child {
-  border-left: 2px solid rgba(255, 255, 255, 0.45);
+  border-left: 2px solid color-mix(in srgb, var(--accent-text) 45%, transparent);
 }
 
 .home-week-column:last-child {
-  border-right: 2px solid rgba(255, 255, 255, 0.45);
+  border-right: 2px solid color-mix(in srgb, var(--accent-text) 45%, transparent);
 }
 
 .home-week-event {
@@ -664,14 +664,14 @@
   overflow: hidden;
   padding: 4px;
   border-radius: 7px;
-  background: rgba(255, 255, 255, 0.24);
-  color: #fff;
+  background: color-mix(in srgb, var(--accent-text) 24%, transparent);
+  color: var(--accent-text);
   font-size: 9px;
   line-height: 1.2;
 }
 
 .home-week-column.is-today .home-week-event {
-  background: rgba(255, 255, 255, 0.42);
+  background: color-mix(in srgb, var(--accent-text) 42%, transparent);
 }
 
 .home-week-now {
@@ -680,7 +680,7 @@
   right: 0;
   z-index: 4;
   height: 2px;
-  background: #fff;
+  background: var(--accent-text);
 }
 
 .home-week-now i {
@@ -691,7 +691,7 @@
   height: 12px;
   border: 2px solid var(--home-green);
   border-radius: 50%;
-  background: #fff;
+  background: var(--accent-text);
 }
 
 .home-calendar-link {
@@ -703,7 +703,7 @@
   margin-top: 16px;
   border-radius: 14px;
   background: var(--home-green);
-  color: #fff;
+  color: var(--accent-text);
   text-decoration: none;
   font-size: 14px;
 }
@@ -741,8 +741,8 @@
   transform: translateX(-50%);
   padding: 5px 12px;
   border-radius: 999px;
-  background: rgba(47, 90, 67, 0.9);
-  color: #fff;
+  background: color-mix(in srgb, var(--accent) 90%, transparent);
+  color: var(--accent-text);
   font-size: 13px;
   white-space: nowrap;
 }
@@ -754,7 +754,7 @@
   padding: 16px;
   border: 1px solid var(--home-line);
   border-radius: 18px;
-  background: #fff;
+  background: var(--surface);
 }
 
 .home-ask-panel label {
@@ -766,7 +766,7 @@
   padding: 10px 12px;
   border: 1px solid var(--home-line);
   border-radius: 12px;
-  background: #fff;
+  background: var(--surface);
   color: var(--home-text);
   font: inherit;
 }
@@ -776,7 +776,7 @@
   border: 1px solid var(--home-green);
   border-radius: 12px;
   background: var(--home-green);
-  color: #fff;
+  color: var(--accent-text);
   cursor: pointer;
 }
 
@@ -795,7 +795,7 @@
   padding: 16px;
   border: 1px solid var(--home-line);
   border-radius: 18px;
-  background: #fff;
+  background: var(--surface);
 }
 
 .home-google-connect p {
@@ -809,7 +809,7 @@
   padding: 0 14px;
   border: 1px solid var(--home-green);
   border-radius: 12px;
-  background: #fff;
+  background: var(--surface);
   color: var(--home-green-dark);
   cursor: pointer;
 }
@@ -870,7 +870,7 @@
   place-items: center;
   border-radius: 50%;
   background: var(--home-green);
-  color: #fff;
+  color: var(--accent-text);
   font-size: 10px;
   font-weight: 700;
 }
