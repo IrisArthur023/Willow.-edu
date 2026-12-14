@@ -43,8 +43,8 @@ afterEach(() => {
 describe('planner dashboard', () => {
   it('renders the welcome, study actions, and Google Tasks connect prompt', async () => {
     render(<HomeView />)
-    expect(screen.getByRole('heading', { name: /Ari/i })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /new task/i })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /Good morning, Ama/i })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /new task/i })).toBeInTheDocument()
     expect(await screen.findByRole('button', { name: /connect google tasks/i })).toBeInTheDocument()
   })
 

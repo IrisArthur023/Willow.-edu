@@ -17,6 +17,9 @@
   --accent-text: #FFFFFF;
   --accent-hover: #315F49;
   --focus: #47765F;
+  --willow-primary: #3f6b53;
+  --willow-primary-dark: #2f5a43;
+  --willow-primary-tint: #e6ede8;
 
   /* Surfaces and borders */
   --surface-2: #E6EEE9;
