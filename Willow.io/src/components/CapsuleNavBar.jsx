@@ -102,8 +102,8 @@ export default function CapsuleNavBar() {
   }
 
   return (
-    <header className={`capsule-nav-wrapper${location === '/' ? ' capsule-nav-wrapper--left' : ''}`} role="banner">
-      <nav className={`capsule-nav capsule-nav--bottom${location === '/' ? ' capsule-nav--left' : ''}`} aria-label="Main navigation">
+    <header className="capsule-nav-wrapper" role="banner">
+      <nav className="capsule-nav capsule-nav--bottom" aria-label="Main navigation">
         <svg className="capsule-nav-surface" viewBox="0 0 560 124" preserveAspectRatio="none" aria-hidden="true">
           <path d="M25 1 H222 C245 1 246 24 280 24 C314 24 315 1 338 1 H535 Q559 1 559 25 V99 Q559 123 535 123 H25 Q1 123 1 99 V25 Q1 1 25 1 Z" fill="var(--surface)" stroke="var(--border)" strokeWidth="2" />
         </svg>

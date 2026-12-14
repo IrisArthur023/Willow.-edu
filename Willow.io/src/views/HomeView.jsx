@@ -13,7 +13,7 @@ const DAY_START = 7 * 60;
 const DAY_END = 22 * 60;
 const WEEK_START = 7 * 60;
 const WEEK_END = 19 * 60;
-const WEEK_ROW_HEIGHT = 56;
+const WEEK_ROW_HEIGHT = 63;
 
 const POMODORO_MODES = {
   focus: { label: "Focus", seconds: 25 * 60 },
