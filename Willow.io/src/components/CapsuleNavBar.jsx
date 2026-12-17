@@ -2,7 +2,6 @@ import { useState, useRef, useEffect } from 'react'
 import { Link, useLocation } from 'wouter'
 import { useAuth } from '../AuthContext'
 import { studyApi } from '../services/studyApi'
-import { useTheme } from '../theme'
 import Avatar from './Avatar'
 import {
   Settings,
@@ -15,7 +14,6 @@ import {
   Compass,
   FolderKanban,
   EyeOff,
-  SunMoon,
   X,
   ExternalLink,
   ArrowUpRight,
@@ -36,7 +34,6 @@ import {
 
 export default function CapsuleNavBar({ focusMode = false, onToggleFocusMode } = {}) {
   const { user, logout } = useAuth()
-  const { theme, resolvedTheme, toggleTheme } = useTheme()
   const [location] = useLocation()
   const [menuOpen, setMenuOpen] = useState(false)
   const [appsOpen, setAppsOpen] = useState(false)
@@ -123,6 +120,7 @@ export default function CapsuleNavBar({ focusMode = false, onToggleFocusMode } =
                   className={`capsule-link${active ? ' active' : ''}${href === '/calendar' ? ' capsule-link--calendar' : ''}`}
                   onClick={() => setAppsOpen(false)}
                   aria-current={active ? 'page' : undefined}
+                  aria-label={label}
                   title={label}
                 >
                   {Icon && <Icon size={18} aria-hidden="true" />}
@@ -198,15 +196,6 @@ export default function CapsuleNavBar({ focusMode = false, onToggleFocusMode } =
               >
                 <Grid2X2 size={15} />
                 <span>Apps</span>
-              </button>
-              <button
-                type="button"
-                className="menu-item"
-                role="menuitem"
-                onClick={() => toggleTheme()}
-              >
-                <SunMoon size={15} />
-                <span>Theme: {theme === 'auto' ? `Auto (${resolvedTheme === 'dark' ? 'Night' : 'Day'})` : theme}</span>
               </button>
               {onToggleFocusMode && (
                 <button

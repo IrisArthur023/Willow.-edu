@@ -63,7 +63,7 @@
 .projects-progress-fill {
   height: 100%;
   border-radius: 999px;
-  background: var(--project, #765397);
+  background: var(--project, #3675AF);
   transition: width 180ms ease;
 }
 
@@ -73,7 +73,7 @@
 }
 
 .projects-progress-meta strong {
-  color: var(--warning, #B56528);
+  color: var(--warning, #9A9A9A);
   font-weight: 600;
 }
 
@@ -116,8 +116,8 @@
   border: 0;
   border-radius: 10px;
   padding: 9px 14px;
-  background: var(--study, #1F6E8C);
-  color: var(--study-text, #FFFFFF);
+  background: var(--study, #3675AF);
+  color: var(--study-text, #E4E4E3);
   font-size: 0.86rem;
   font-weight: 600;
   cursor: pointer;
@@ -224,7 +224,7 @@
 
 .project-task-card:hover,
 .project-task-card.is-selected {
-  border-color: var(--study, #1F6E8C);
+  border-color: var(--study, #3675AF);
 }
 
 .project-task-title {
@@ -254,12 +254,12 @@
 
 .project-tag-pill.is-study {
   background: var(--study-soft, #E5F0F5);
-  color: var(--study, #1F6E8C);
+  color: var(--study, #3675AF);
 }
 
 .project-tag-pill.is-project {
   background: var(--project-soft, #ECE8F2);
-  color: var(--project, #765397);
+  color: var(--project, #3675AF);
 }
 
 .project-risk-banner {
@@ -269,7 +269,7 @@
   padding: 7px 9px;
   border-radius: 9px;
   background: var(--warning-soft, #F7ECE2);
-  color: var(--warning, #B56528);
+  color: var(--warning, #9A9A9A);
   font-size: 0.78rem;
   line-height: 1.35;
 }
@@ -294,7 +294,7 @@
 .project-split-link {
   border: 0;
   background: transparent;
-  color: var(--study, #1F6E8C);
+  color: var(--study, #3675AF);
   font-size: 0.75rem;
   font-weight: 600;
   padding: 2px 4px;
@@ -357,11 +357,11 @@
 .project-timeline-bar {
   height: 100%;
   border-radius: 999px;
-  background: var(--project, #765397);
+  background: var(--project, #3675AF);
 }
 
 .project-timeline-bar.is-study {
-  background: var(--study, #1F6E8C);
+  background: var(--study, #3675AF);
 }
 
 /* Distinct AI surface */
@@ -395,8 +395,8 @@
   justify-content: center;
   padding: 2px 7px;
   border-radius: 6px;
-  background: var(--study, #1F6E8C);
-  color: var(--study-text, #FFFFFF);
+  background: var(--study, #3675AF);
+  color: var(--study-text, #E4E4E3);
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.03em;
@@ -452,7 +452,7 @@
 
 .ai-subtask-label input[type="checkbox"] {
   margin-top: 2px;
-  accent-color: var(--study, #1F6E8C);
+  accent-color: var(--study, #3675AF);
 }
 
 .ai-subtask-time {
@@ -496,8 +496,8 @@
   border: 0;
   border-radius: 10px;
   padding: 9px 12px;
-  background: var(--study, #1F6E8C);
-  color: var(--study-text, #FFFFFF);
+  background: var(--study, #3675AF);
+  color: var(--study-text, #E4E4E3);
   font-size: 0.86rem;
   font-weight: 600;
   cursor: pointer;

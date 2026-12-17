@@ -99,8 +99,8 @@
     width: 30px;
     height: 30px;
     border-radius: 999px;
-    background: var(--study, #1F6E8C);
-    color: #FFFFFF;
+    background: var(--study, #3675AF);
+    color: var(--text, #E4E4E3);
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -160,7 +160,7 @@
 
   .workspace-sidebar__item.is-active {
     background: rgba(255, 255, 255, 0.12);
-    color: #FFFFFF;
+    color: var(--text, #E4E4E3);
   }
 
   .workspace-sidebar__hierarchy {

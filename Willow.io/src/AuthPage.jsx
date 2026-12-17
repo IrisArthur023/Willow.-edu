@@ -7,12 +7,6 @@ import { authErrorMessage } from './services/authErrors'
 import { applyTheme, getTheme } from './theme'
 import { GroveIcon } from './components/GroveLogo'
 
-const themes = [
-  { id: 'dark', name: 'Dark', colors: ['#09162A', '#152947', '#254069', '#3E5982', '#738197', '#F2EFE5', '#B6B3A4', '#FFFFFF'] },
-  { id: 'woods', name: 'Woods', colors: ['#314C3B', '#4C6B55', '#6D8C73', '#92AA97', '#BDC9B8', '#E2DED2', '#F7F3EA'] },
-  { id: 'mist', name: 'Mist', colors: ['#1E2023', '#47484C', '#4C4E41', '#1E1F22'] },
-]
-
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || ''
 
 function GoogleGlyph() {
@@ -36,8 +30,6 @@ export default function AuthPage() {
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
-  const [selectedTheme, setSelectedTheme] = useState(getTheme)
-
   useEffect(() => {
     applyTheme(getTheme())
   }, [])
@@ -45,11 +37,6 @@ export default function AuthPage() {
   function switchMode(next) {
     setMode(next)
     setError('')
-  }
-
-  function chooseTheme(theme) {
-    setSelectedTheme(theme)
-    applyTheme(theme)
   }
 
   async function submit(event) {
@@ -143,27 +130,6 @@ export default function AuthPage() {
               : 'Pick up your timetable, tasks and study log.'}
           </p>
         </header>
-
-        <fieldset className="gu-theme-picker">
-          <legend className="gu-label">Choose your theme</legend>
-          <div className="gu-theme-options" role="radiogroup" aria-label="Choose your theme">
-            {themes.map(theme => (
-              <button
-                key={theme.id}
-                type="button"
-                className={`gu-theme-option${selectedTheme === theme.id ? ' is-selected' : ''}`}
-                role="radio"
-                aria-checked={selectedTheme === theme.id}
-                onClick={() => chooseTheme(theme.id)}
-              >
-                <span className="gu-theme-swatches" aria-hidden="true">
-                  {theme.colors.map(color => <span key={color} style={{ backgroundColor: color }} />)}
-                </span>
-                <span>{theme.name}</span>
-              </button>
-            ))}
-          </div>
-        </fieldset>
 
         {googleButton}
 

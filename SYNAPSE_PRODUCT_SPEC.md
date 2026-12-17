@@ -4,7 +4,7 @@
 
 Synapse is a calm workspace for learning and delivering work. A course, research question, or personal project can each hold goals, tasks, notes, resources, sessions, and reflections. The user stays in control: the product helps them decide what to do and remember what they learn, while AI makes suggestions that are visible, editable, and easy to dismiss.
 
-For the existing product, keep **GROVE** as the user-facing identity and treat **Synapse** as the product direction unless a later naming decision says otherwise. This preserves the established forest atmosphere while evolving the product from a study companion into a unified knowledge-work space.
+For the existing product, keep **GROVE** as the user-facing identity and treat **Synapse** as the product direction unless a later naming decision says otherwise. Evolve the study companion into a unified knowledge-work space while applying the fixed charcoal and blue palette throughout.
 
 ## Product principles
 
@@ -24,7 +24,7 @@ For the existing product, keep **GROVE** as the user-facing identity and treat *
 4. **Study loop:** Preserve flashcard review and add a clear path from notes to editable cards, then scheduled review. Include a lightweight quiz/self-test and a short “teach it back” reflection.
 5. **Capture and resources:** One quick-capture entry point for text, links, and tasks, with an inbox for untriaged items. Keep existing notes and research pages accessible from the same workspace.
 6. **Focus sessions:** A timer with optional task/course/project association, a session log, and a short completion reflection. No coercive streaks or punitive reminders.
-7. **Navigation and theme:** Retain the capsule as the main mode switcher, the collapsible sidebar for hierarchy, and GROVE's forest/mint palette. Make the existing auto/day/night theme setting consistent across surfaces and capsule states.
+7. **Navigation and appearance:** Retain the capsule as the main mode switcher and the collapsible sidebar for hierarchy. Apply the single fixed charcoal and blue palette across all surfaces and capsule states; do not expose theme switching.
 
 ### P1 — deepen planning and review
 
@@ -89,20 +89,23 @@ AI belongs in existing workflows as a draft-producing assistant, not as a separa
 
 ## Visual direction
 
-### Default: Forest Quiet
+### Fixed charcoal and blue palette
 
-Keep GROVE's recognizable forest, mint, ivory, and stone identity. Refine dark mode with layered charcoal surfaces, warm readable text, muted sage/mint actions, and stone secondary text. Avoid pure black and highly saturated accents.
+Use one appearance across the product. Do not offer light/dark modes or follow the operating system's appearance preference.
 
-Use functional accents consistently:
+| Role | Color |
+| --- | --- |
+| Main background | `#1D1D1D` |
+| Inputs | `#191919` |
+| Primary text | `#E4E4E3` |
+| Secondary text | `#9A9A9A` |
+| Muted text | `#7C7C7C` |
+| Icons | `#A6A6A6` |
+| Borders | `#383838` |
+| Raised/subtle surfaces | `#303030` |
+| Primary accent | `#3675AF` |
 
-- Study and primary actions: muted mint or teal.
-- Projects and milestones: muted violet/indigo, used sparingly.
-- Completed work: soft green.
-- Deadlines needing attention: warm amber or clay.
-- Destructive actions: muted rose.
-- AI-assisted drafts: restrained marker or dashed outline plus a text label, never color alone.
-
-Maintain the existing system-following theme behavior and manual override. Day mode can lean toward warm paper and ivory; night mode can use deep forest charcoal. Verify capsule SVG surfaces, active states, text contrast, and focus states in both.
+Use blue for active navigation, primary actions, focus rings, and study/project accents. Keep AI assistance visibly labeled and use the same restrained palette so it is distinct through shape and copy, not extra theme colors.
 
 ## Rollout and success signals
 
@@ -112,4 +115,4 @@ Track whether users can quickly capture and find work, complete planned sessions
 
 ## Existing foundation to build on
 
-The current React/Vite app already has a capsule navbar, collapsible workspace sidebar, focus mode, theme switching, Home, Study Tools, Projects, Schedule/Calendar/Tasks, Notes, Research/Encyclopedia, and settings. The MVP above reorganizes and connects those capabilities; it does not require replacing the current frontend or backend contracts. Confirm exact backend support before committing to new persistence or collaboration behavior.
+The current React/Vite app already has a capsule navbar, collapsible workspace sidebar, focus mode, Home, Study Tools, Projects, Schedule/Calendar/Tasks, Notes, Research/Encyclopedia, and settings. The MVP above reorganizes and connects those capabilities; it does not require replacing the current frontend or backend contracts. Confirm exact backend support before committing to new persistence or collaboration behavior.

@@ -1,87 +1,82 @@
-/* ============================================================
-   Grove unified colour tokens
-   Willow cream and sage are the light palette. The dark palette
-   keeps the same sage, violet, sky and terracotta accents.
-   ============================================================ */
-
+/* Synapse fixed palette. There is one app appearance; OS preferences do not alter it. */
 :root {
-  color-scheme: light;
+  color-scheme: dark;
 
-  /* Core palette (Day / Study — Warm Paper) */
-  --bg: #F5F3EE;
-  --surface: #FFFFFF;
-  --border: #DEDBD3;
-  --text: #373733;
-  --muted: #77766F;
-  --accent: #47765F;
-  --accent-text: #FFFFFF;
-  --accent-hover: #315F49;
-  --focus: #47765F;
-  --willow-primary: #3f6b53;
-  --willow-primary-dark: #2f5a43;
-  --willow-primary-tint: #e6ede8;
+  --bg: #1D1D1D;
+  --surface: #303030;
+  --surface-2: #303030;
+  --surface-raised: #303030;
+  --surface-sunk: #191919;
+  --input-bg: #191919;
+  --border: #383838;
+  --border-strong: #383838;
+  --text: #E4E4E3;
+  --text-2: #E4E4E3;
+  --text-h: #E4E4E3;
+  --muted: #9A9A9A;
+  --muted-2: #7C7C7C;
+  --icon: #A6A6A6;
 
-  /* Surfaces and borders */
-  --surface-2: #E6EEE9;
-  --surface-raised: #FFFFFF;
-  --surface-sunk: #EEECE6;
-  --border-strong: #C9C5BB;
+  --accent: #3675AF;
+  --accent-text: #E4E4E3;
+  --accent-hover: #3675AF;
+  --focus: #3675AF;
+  --willow-primary: #3675AF;
+  --willow-primary-dark: #3675AF;
+  --willow-primary-tint: color-mix(in srgb, #3675AF 18%, #1D1D1D);
 
-  /* Willow home palette accents */
-  --sage-soft: #E6EEE9;
-  --study: #1F6E8C;
-  --study-hover: #175770;
-  --study-soft: #E5F0F5;
-  --study-text: #FFFFFF;
-  --project: #765397;
-  --project-soft: #ECE8F2;
-  --project-text: #FFFFFF;
-  --violet: #765397;
-  --violet-soft: #ECE8F2;
-  --sky: #2B7B9B;
-  --terracotta: #B56528;
-  --warning: #B56528;
-  --warning-soft: #F7ECE2;
-  --danger: #A74443;
-  --wind-down: #A74443;
-  --ai-surface: #E9F2F7;
-  --ai-border: rgba(31, 110, 140, 0.38);
-  --ai-ink: #174B61;
-  --sidebar-bg: #111827;
-  --sidebar-surface: #1B2333;
-  --sidebar-border: rgba(255, 255, 255, 0.1);
-  --sidebar-text: #E5E7EB;
-  --sidebar-muted: #9CA3AF;
-  --avatar-warm: #DFC393;
+  --study: #3675AF;
+  --study-hover: #3675AF;
+  --study-soft: color-mix(in srgb, #3675AF 18%, #1D1D1D);
+  --study-text: #E4E4E3;
+  --project: #3675AF;
+  --project-soft: color-mix(in srgb, #3675AF 18%, #1D1D1D);
+  --project-text: #E4E4E3;
+  --sage: #A6A6A6;
+  --sage-soft: #303030;
+  --mint: #303030;
+  --violet: #3675AF;
+  --violet-soft: color-mix(in srgb, #3675AF 18%, #1D1D1D);
+  --sky: #3675AF;
+  --terracotta: #9A9A9A;
 
-  /* Semantic status */
-  --success: #47765F;
-  --success-bg: color-mix(in srgb, var(--success) 14%, transparent);
-  --warning: #B56528;
-  --warning-bg: color-mix(in srgb, var(--warning) 14%, transparent);
-  --danger: #A74443;
-  --danger-bg: color-mix(in srgb, var(--danger) 12%, transparent);
-  --info: #2B7B9B;
-  --info-bg: color-mix(in srgb, var(--info) 12%, transparent);
+  --warning: #9A9A9A;
+  --warning-soft: color-mix(in srgb, #9A9A9A 16%, #1D1D1D);
+  --danger: #9A9A9A;
+  --wind-down: #9A9A9A;
+  --success: #A6A6A6;
+  --info: #3675AF;
+  --success-bg: color-mix(in srgb, #A6A6A6 14%, transparent);
+  --warning-bg: color-mix(in srgb, #9A9A9A 14%, transparent);
+  --danger-bg: color-mix(in srgb, #9A9A9A 12%, transparent);
+  --info-bg: color-mix(in srgb, #3675AF 14%, transparent);
 
-  /* Event palette (display only - stored data is untouched) */
-  --event-classes: #47765F;
-  --event-classes-bg: color-mix(in srgb, var(--event-classes) 14%, transparent);
-  --event-classes-ink: #315F49;
-  --event-tasks: #2B7B9B;
-  --event-tasks-bg: color-mix(in srgb, var(--event-tasks) 14%, transparent);
-  --event-tasks-ink: #245B70;
-  --event-study: #765397;
-  --event-study-bg: color-mix(in srgb, var(--event-study) 14%, transparent);
-  --event-study-ink: #594275;
-  --event-exams: #A74443;
-  --event-exams-bg: color-mix(in srgb, var(--event-exams) 14%, transparent);
-  --event-exams-ink: #7D3837;
-  --event-other: #B56528;
-  --event-other-bg: color-mix(in srgb, var(--event-other) 14%, transparent);
-  --event-other-ink: #81491E;
+  --ai-surface: color-mix(in srgb, #3675AF 14%, #1D1D1D);
+  --ai-border: color-mix(in srgb, #3675AF 55%, #383838);
+  --ai-ink: #E4E4E3;
+  --sidebar-bg: #1D1D1D;
+  --sidebar-surface: #303030;
+  --sidebar-border: #383838;
+  --sidebar-text: #E4E4E3;
+  --sidebar-muted: #9A9A9A;
+  --avatar-warm: #A6A6A6;
 
-  /* Legacy event aliases */
+  --event-classes: #3675AF;
+  --event-classes-bg: color-mix(in srgb, #3675AF 22%, transparent);
+  --event-classes-ink: #E4E4E3;
+  --event-tasks: #A6A6A6;
+  --event-tasks-bg: color-mix(in srgb, #A6A6A6 18%, transparent);
+  --event-tasks-ink: #E4E4E3;
+  --event-study: #3675AF;
+  --event-study-bg: color-mix(in srgb, #3675AF 18%, transparent);
+  --event-study-ink: #E4E4E3;
+  --event-exams: #9A9A9A;
+  --event-exams-bg: color-mix(in srgb, #9A9A9A 18%, transparent);
+  --event-exams-ink: #E4E4E3;
+  --event-other: #7C7C7C;
+  --event-other-bg: color-mix(in srgb, #7C7C7C 18%, transparent);
+  --event-other-ink: #E4E4E3;
+
   --event-exam-bg: var(--event-exams-bg);
   --event-exam-text: var(--event-exams-ink);
   --event-meeting-bg: var(--event-tasks-bg);
@@ -90,229 +85,51 @@
   --event-break-text: var(--event-other-ink);
   --event-default-bg: var(--event-other-bg);
   --event-default-text: var(--event-other-ink);
+  --event-study-text: var(--event-study-ink);
 
-  /* Activity heat scale */
   --activity-0: var(--surface-sunk);
   --activity-1: color-mix(in srgb, var(--accent) 22%, var(--surface-sunk));
   --activity-2: color-mix(in srgb, var(--accent) 45%, var(--surface-sunk));
   --activity-3: color-mix(in srgb, var(--accent) 70%, var(--surface-sunk));
   --activity-4: var(--accent);
 
-  /* Component aliases (kept so existing components share one palette) */
   --panel: var(--surface);
   --line: var(--border);
   --beige: var(--border);
-  --sage: var(--accent);
-  --mint: var(--surface-2);
   --bg-2: var(--surface);
   --bg-3: var(--surface-raised);
   --bg-4: var(--surface-sunk);
   --border-2: var(--border-strong);
-  --text-2: var(--text);
-  --text-h: var(--text);
   --on-accent: var(--accent-text);
   --text-on-accent: var(--accent-text);
   --accent-2: var(--accent-hover);
   --accent-glow: color-mix(in srgb, var(--accent) 22%, transparent);
-  --accent-subtle: color-mix(in srgb, var(--accent) 10%, transparent);
+  --accent-subtle: color-mix(in srgb, var(--accent) 14%, transparent);
   --green: var(--success);
   --red: var(--danger);
 
-  /* Overlays and shadows */
   --overlay-dark: #000000;
-  --white: #FFFFFF;
-  --shadow-sm: 0 1px 3px color-mix(in srgb, var(--overlay-dark) 12%, transparent);
-  --shadow: 0 8px 26px color-mix(in srgb, var(--overlay-dark) 14%, transparent);
-  --shadow-accent: 0 4px 18px color-mix(in srgb, var(--accent) 20%, transparent);
+  --white: #E4E4E3;
+  --shadow-sm: 0 1px 3px rgb(0 0 0 / 28%);
+  --shadow: 0 8px 26px rgb(0 0 0 / 36%);
+  --shadow-accent: 0 4px 18px color-mix(in srgb, var(--accent) 24%, transparent);
 
-  /* Brand colours (Google sign-in / calendar) */
+  /* Keep third-party brand marks recognizable; these do not theme app surfaces. */
   --google-red: #EA4335;
   --google-blue: #4285F4;
   --google-yellow: #FBBC05;
   --google-green: #34A853;
-
-  /* Google Calendar event colour palette (display only) */
-  --gcal-1: #A4BDFC;
-  --gcal-2: #7AE7BF;
-  --gcal-3: #DBADFF;
-  --gcal-4: #FF887C;
-  --gcal-5: #FBD75B;
-  --gcal-6: #FFB878;
-  --gcal-7: #46D6DB;
-  --gcal-8: #E1E1E1;
-  --gcal-9: #5484ED;
-  --gcal-10: #51B749;
-  --gcal-11: #DC2127;
+  --gcal-1: #3675AF;
+  --gcal-2: #A6A6A6;
+  --gcal-3: #7C7C7C;
+  --gcal-4: #9A9A9A;
+  --gcal-5: #3675AF;
+  --gcal-6: #A6A6A6;
+  --gcal-7: #7C7C7C;
+  --gcal-8: #9A9A9A;
+  --gcal-9: #3675AF;
+  --gcal-10: #A6A6A6;
+  --gcal-11: #7C7C7C;
   --gcal-ink: var(--text);
-
-  /* Event aliases */
-  --event-study-text: var(--event-study-ink);
-
-
 }
-
-:root[data-theme="dark"] {
-  color-scheme: dark;
-
-  /* Core palette (Night / Focus — Forest Quiet) */
-  --bg: #1B1F1C;
-  --surface: #252A26;
-  --border: #3B423C;
-  --text: #F1F0EA;
-  --muted: #B8BDB4;
-  --accent: #8BB49A;
-  --study: #68B2C4;
-  --study-hover: #7DC1D1;
-  --study-soft: rgba(104, 178, 196, 0.16);
-  --study-text: #102026;
-  --project: #B7A0D1;
-  --project-soft: rgba(183, 160, 209, 0.16);
-  --project-text: #1E1629;
-  --warning: #D59262;
-  --warning-soft: rgba(213, 146, 98, 0.16);
-  --danger: #D97A78;
-  --ai-surface: rgba(104, 178, 196, 0.12);
-  --ai-border: rgba(104, 178, 196, 0.38);
-  --ai-ink: #A7DCE8;
-  --sidebar-bg: #141815;
-  --sidebar-surface: #1E2420;
-  --sidebar-border: rgba(241, 240, 234, 0.1);
-  --sidebar-text: #F1F0EA;
-  --sidebar-muted: #A7AEA5;
-  --accent-text: #20231F;
-  --accent-hover: #A2C4AD;
-  --focus: #A2C4AD;
-
-  /* Surfaces and borders */
-  --surface-2: #343A34;
-  --surface-raised: #353A34;
-  --surface-sunk: #191D19;
-  --border-strong: #596258;
-  --sage: #8BB49A;
-  --sage-soft: #34463B;
-  --violet: #B7A0D1;
-  --violet-soft: #403748;
-  --sky: #79B5CC;
-  --terracotta: #D99A67;
-  --wind-down: #D28482;
-  --avatar-warm: #9C8053;
-
-  /* Semantic status */
-  --success: #8BB49A;
-  --success-bg: color-mix(in srgb, var(--success) 18%, transparent);
-  --warning: #D99A67;
-  --warning-bg: color-mix(in srgb, var(--warning) 18%, transparent);
-  --danger: #D28482;
-  --danger-bg: color-mix(in srgb, var(--danger) 18%, transparent);
-  --info: #79B5CC;
-  --info-bg: color-mix(in srgb, var(--info) 18%, transparent);
-
-  /* Event palette (display only - stored data is untouched) */
-  --event-classes: #8BB49A;
-  --event-classes-bg: color-mix(in srgb, var(--event-classes) 20%, transparent);
-  --event-classes-ink: #A9E6C9;
-  --event-tasks: #79B5CC;
-  --event-tasks-bg: color-mix(in srgb, var(--event-tasks) 18%, transparent);
-  --event-tasks-ink: #BFDDFB;
-  --event-study: #B7A0D1;
-  --event-study-bg: color-mix(in srgb, var(--event-study) 18%, transparent);
-  --event-study-ink: #DCCFF5;
-  --event-exams: #D28482;
-  --event-exams-bg: color-mix(in srgb, var(--event-exams) 20%, transparent);
-  --event-exams-ink: #F0BDBA;
-  --event-other: #D99A67;
-  --event-other-bg: color-mix(in srgb, var(--event-other) 18%, transparent);
-  --event-other-ink: #E4D9CC;
-
-  /* Activity heat scale */
-  --activity-0: var(--surface-sunk);
-  --activity-1: color-mix(in srgb, var(--accent) 22%, var(--surface-sunk));
-  --activity-2: color-mix(in srgb, var(--accent) 45%, var(--surface-sunk));
-  --activity-3: color-mix(in srgb, var(--accent) 70%, var(--surface-sunk));
-  --activity-4: var(--accent);
-
-  /* Shadows */
-  --shadow-sm: 0 1px 3px color-mix(in srgb, var(--overlay-dark) 45%, transparent);
-  --shadow: 0 8px 26px color-mix(in srgb, var(--overlay-dark) 55%, transparent);
-  --shadow-accent: 0 4px 20px color-mix(in srgb, var(--accent) 28%, transparent);
-
-}
-
-/* User-selectable Grove palettes. */
-:root[data-theme="midnight"] {
-  color-scheme: dark;
-  --bg: #09162A;
-  --surface: #152947;
-  --border: #3E5982;
-  --text: #F2EFE5;
-  --muted: #738197;
-  --accent: #B6B3A4;
-  --accent-text: #09162A;
-  --accent-hover: #FFFFFF;
-  --focus: #FFFFFF;
-  --surface-2: #254069;
-  --surface-raised: #254069;
-  --surface-sunk: #09162A;
-  --border-strong: #738197;
-  --sage: #B6B3A4;
-  --sage-soft: #254069;
-  --success: #B6B3A4;
-  --warning: #F2EFE5;
-  --danger: #F2EFE5;
-  --info: #738197;
-  --overlay-dark: #000000;
-}
-
-:root[data-theme="woods"] {
-  color-scheme: dark;
-  --bg: #314C3B;
-  --surface: #4C6B55;
-  --border: #92AA97;
-  --text: #F7F3EA;
-  --muted: #BDC9B8;
-  --accent: #E2DED2;
-  --accent-text: #314C3B;
-  --accent-hover: #F7F3EA;
-  --focus: #E2DED2;
-  --surface-2: #6D8C73;
-  --surface-raised: #6D8C73;
-  --surface-sunk: #314C3B;
-  --border-strong: #BDC9B8;
-  --sage: #E2DED2;
-  --sage-soft: #6D8C73;
-  --success: #BDC9B8;
-  --warning: #E2DED2;
-  --danger: #F7F3EA;
-  --info: #BDC9B8;
-  --overlay-dark: #17271D;
-}
-
-:root[data-theme="mist"] {
-  color-scheme: dark;
-  --bg: #1E2023;
-  --surface: #1E1F22;
-  --border: #47484C;
-  --text: #F2F2F0;
-  --muted: #B5B5B0;
-  --accent: #4C4E41;
-  --accent-text: #FFFFFF;
-  --accent-hover: #66685A;
-  --focus: #B5B5B0;
-  --surface-2: #47484C;
-  --surface-raised: #47484C;
-  --surface-sunk: #1E1F22;
-  --border-strong: #68696D;
-  --sage: #B5B5B0;
-  --sage-soft: #47484C;
-  --success: #B5B5B0;
-  --warning: #D2D0C5;
-  --danger: #E0B7B4;
-  --info: #B5B5B0;
-  --overlay-dark: #000000;
-}
-
-
-
-
-
 

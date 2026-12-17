@@ -14,11 +14,9 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Settings,
-  SunMoon,
   User,
 } from 'lucide-react'
 import { useAuth } from '../AuthContext'
-import { useTheme } from '../theme'
 import './WorkspaceSidebar.css'
 
 const PRIMARY_MODES = [
@@ -58,13 +56,6 @@ const SIDEBAR_GROUPS = [
   },
 ]
 
-function themeBadgeLabel(theme, resolvedTheme) {
-  if (theme === 'auto') return `Auto (${resolvedTheme === 'dark' ? 'Night' : 'Day'})`
-  if (theme === 'light') return 'Day'
-  if (theme === 'dark') return 'Night'
-  return theme.charAt(0).toUpperCase() + theme.slice(1)
-}
-
 export default function WorkspaceSidebar({
   collapsed = false,
   onToggleCollapse,
@@ -73,7 +64,6 @@ export default function WorkspaceSidebar({
 }) {
   const [location] = useLocation()
   const { user } = useAuth()
-  const { theme, resolvedTheme, toggleTheme } = useTheme()
   const [openGroups, setOpenGroups] = useState({ courses: true, projects: true, folders: false })
 
   const displayName = user?.displayName || 'Ama'
@@ -176,16 +166,6 @@ export default function WorkspaceSidebar({
         >
           <EyeOff size={15} aria-hidden="true" />
           {!collapsed && <span>{focusMode ? 'Exit focus' : 'Focus mode'}</span>}
-        </button>
-
-        <button
-          type="button"
-          className="workspace-sidebar__control"
-          onClick={toggleTheme}
-          title={`Switch theme (${themeBadgeLabel(theme, resolvedTheme)})`}
-        >
-          <SunMoon size={15} aria-hidden="true" />
-          {!collapsed && <span>{themeBadgeLabel(theme, resolvedTheme)}</span>}
         </button>
 
         <button

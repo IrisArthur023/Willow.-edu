@@ -1057,12 +1057,12 @@
 }
 
 .home-month-day.is-today:not(.is-selected) {
-  outline: 1px solid var(--study, #1F6E8C);
+  outline: 1px solid var(--study, #3675AF);
 }
 
 .home-month-day.is-selected {
-  background: var(--study, #1F6E8C);
-  color: var(--study-text, #FFFFFF);
+  background: var(--study, #3675AF);
+  color: var(--study-text, #E4E4E3);
 }
 
 .home-month-dots {
@@ -1081,16 +1081,16 @@
 
 .home-month-dots i.is-study,
 .home-month-legend i.is-study {
-  background: var(--study, #1F6E8C);
+  background: var(--study, #3675AF);
 }
 
 .home-month-day.is-selected .home-month-dots i.is-study {
-  background: #FFFFFF;
+  background: #E4E4E3;
 }
 
 .home-month-dots i.is-deadline,
 .home-month-legend i.is-deadline {
-  background: var(--warning, #B56528);
+  background: var(--warning, #9A9A9A);
 }
 
 .home-month-legend {
@@ -1152,7 +1152,7 @@
 }
 
 .home-projects-cta:hover {
-  border-color: var(--project, #765397);
+  border-color: var(--project, #3675AF);
 }
 
 .home-focus-card,
@@ -1194,7 +1194,7 @@
 }
 
 .home-focus-item input[type="checkbox"] {
-  accent-color: var(--study, #1F6E8C);
+  accent-color: var(--study, #3675AF);
 }
 
 .home-focus-item.is-done span {
@@ -1203,7 +1203,7 @@
 }
 
 .home-focus-item small {
-  color: var(--warning, #B56528);
+  color: var(--warning, #9A9A9A);
   font-size: 0.78rem;
   white-space: nowrap;
 }
@@ -1229,8 +1229,8 @@
   justify-content: center;
   padding: 2px 7px;
   border-radius: 6px;
-  background: var(--study, #1F6E8C);
-  color: var(--study-text, #FFFFFF);
+  background: var(--study, #3675AF);
+  color: var(--study-text, #E4E4E3);
   font-size: 0.72rem;
   font-weight: 700;
 }
@@ -1261,8 +1261,8 @@
   border: 0;
   border-radius: 10px;
   padding: 8px 14px;
-  background: var(--study, #1F6E8C);
-  color: var(--study-text, #FFFFFF);
+  background: var(--study, #3675AF);
+  color: var(--study-text, #E4E4E3);
   font-size: 0.84rem;
   font-weight: 600;
   text-decoration: none;
@@ -1311,7 +1311,7 @@
 
 .home-ring-fill {
   fill: none;
-  stroke: var(--study, #1F6E8C);
+  stroke: var(--study, #3675AF);
   stroke-width: 4;
   stroke-linecap: round;
   transform: rotate(-90deg);
@@ -1349,7 +1349,7 @@
 
 .home-capture-modes button.is-active {
   background: var(--study-soft, #E5F0F5);
-  color: var(--study, #1F6E8C);
+  color: var(--study, #3675AF);
 }
 
 .home-capture-bar input {
@@ -1366,8 +1366,8 @@
   height: 34px;
   border-radius: 999px;
   border: 0;
-  background: var(--study, #1F6E8C);
-  color: var(--study-text, #FFFFFF);
+  background: var(--study, #3675AF);
+  color: var(--study-text, #E4E4E3);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1377,6 +1377,6 @@
 .home-capture-status {
   margin: 8px 0 0 14px;
   font-size: 0.82rem;
-  color: var(--study, #1F6E8C);
+  color: var(--study, #3675AF);
 }
 

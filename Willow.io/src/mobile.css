@@ -24,7 +24,7 @@
 
   .app-main {
     min-width: 0;
-    padding: 8px 10px calc(154px + env(safe-area-inset-bottom, 0px));
+    padding: 8px 10px calc(108px + env(safe-area-inset-bottom, 0px));
   }
 
   .capsule-nav-wrapper {
@@ -33,27 +33,27 @@
   }
 
   .capsule-nav--bottom {
-    height: 124px;
+    height: 68px;
   }
 
   .capsule-nav--bottom .capsule-links {
-    padding-right: 8px;
-    padding-left: 8px;
+    padding: 5px calc(16.6667% + 2px) 5px 5px;
   }
 
   .capsule-nav--bottom .capsule-link {
-    gap: 4px;
+    min-height: 54px;
+    gap: 0;
+    padding: 0 4px;
     font-size: 10px;
   }
 
-  .capsule-nav--bottom .capsule-link--calendar::before {
-    width: 60px;
-    height: 60px;
-    top: -21px;
+  .capsule-nav--bottom .capsule-link span {
+    display: none;
   }
 
-  .capsule-nav--bottom .capsule-link--calendar svg {
-    top: -2px;
+  .capsule-nav--bottom .capsule-link svg {
+    width: 20px;
+    height: 20px;
   }
 
   .capsule-nav--bottom .capsule-menu-dropdown {

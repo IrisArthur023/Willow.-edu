@@ -1,7 +1,5 @@
 import React from 'react'
 import { Link, useLocation } from 'wouter'
-import { Moon, Sun } from 'lucide-react'
-import { useTheme } from '../../theme'
 import {
   User,
   BookOpen,
@@ -22,8 +20,6 @@ const SECTIONS = [
 
 export default function SettingsShell({ children }) {
   const [location] = useLocation()
-  const { theme, toggleTheme } = useTheme()
-
   function isActive(path) {
     // /settings itself → default to profile
     if (path === '/settings/profile' && (location === '/settings' || location === '/settings/')) return true
@@ -58,17 +54,6 @@ export default function SettingsShell({ children }) {
 
       {/* CONTENT PANEL */}
       <main className="settings-content" id="settings-main">
-        <div className="settings-content-toolbar">
-          <button
-            type="button"
-            className="settings-theme-toggle"
-            onClick={toggleTheme}
-            aria-label={`Change theme from ${theme}`}
-          >
-            {theme === 'woods' ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
-            <span>Theme: {theme[0].toUpperCase() + theme.slice(1)} · Change</span>
-          </button>
-        </div>
         {children}
       </main>
     </div>
