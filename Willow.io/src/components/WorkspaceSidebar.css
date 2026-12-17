@@ -1,0 +1,371 @@
+/* Collapsible desktop hierarchy sidebar + Focus mode chrome */
+
+.app-layout {
+  display: flex;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.workspace-sidebar {
+  display: none;
+}
+
+.app-main {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Floating exit-focus pill shown when Focus mode hides chrome */
+.focus-mode-bar {
+  position: fixed;
+  top: 14px;
+  right: 18px;
+  z-index: 60;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow, 0 8px 24px rgba(0, 0, 0, 0.14));
+  color: var(--text);
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.focus-mode-bar:hover {
+  border-color: var(--study, var(--accent));
+}
+
+.app-layout--focus .workspace-sidebar,
+.app-layout--focus .capsule-nav-wrapper {
+  display: none !important;
+}
+
+.app-layout--focus .app-main {
+  padding-bottom: 40px !important;
+}
+
+@media (min-width: 960px) {
+  .workspace-sidebar {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    width: 236px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px 12px 14px;
+    background: var(--sidebar-bg, #111827);
+    color: var(--sidebar-text, #E5E7EB);
+    border-right: 1px solid var(--sidebar-border, rgba(255, 255, 255, 0.1));
+    z-index: 30;
+    overflow-y: auto;
+    transition: width 180ms ease;
+  }
+
+  .workspace-sidebar.is-collapsed {
+    width: 72px;
+    padding: 16px 10px 14px;
+    align-items: center;
+  }
+
+  .workspace-sidebar__brand-wrap {
+    padding-bottom: 6px;
+  }
+
+  .workspace-sidebar__brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 14px;
+    background: var(--sidebar-surface, #1B2333);
+    border: 1px solid var(--sidebar-border, rgba(255, 255, 255, 0.08));
+    color: var(--sidebar-text, #E5E7EB);
+    text-decoration: none;
+  }
+
+  .workspace-sidebar.is-collapsed .workspace-sidebar__brand {
+    padding: 8px;
+    justify-content: center;
+  }
+
+  .workspace-sidebar__logo {
+    width: 30px;
+    height: 30px;
+    border-radius: 999px;
+    background: var(--study, #1F6E8C);
+    color: #FFFFFF;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .workspace-sidebar__brand-text {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.2;
+    min-width: 0;
+  }
+
+  .workspace-sidebar__brand-text strong {
+    font-family: var(--font-heading, inherit);
+    font-size: 1rem;
+    font-weight: 600;
+  }
+
+  .workspace-sidebar__brand-text span {
+    font-size: 0.72rem;
+    color: var(--sidebar-muted, #9CA3AF);
+  }
+
+  .workspace-sidebar__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    width: 100%;
+  }
+
+  .workspace-sidebar__item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    border-radius: 11px;
+    color: var(--sidebar-muted, #9CA3AF);
+    text-decoration: none;
+    font-size: 0.9rem;
+    font-weight: 500;
+    transition: background-color 140ms ease, color 140ms ease;
+  }
+
+  .workspace-sidebar.is-collapsed .workspace-sidebar__item {
+    justify-content: center;
+    padding: 10px;
+  }
+
+  .workspace-sidebar__item:hover {
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--sidebar-text, #E5E7EB);
+  }
+
+  .workspace-sidebar__item.is-active {
+    background: rgba(255, 255, 255, 0.12);
+    color: #FFFFFF;
+  }
+
+  .workspace-sidebar__hierarchy {
+    margin-top: 4px;
+    padding-top: 10px;
+    border-top: 1px solid var(--sidebar-border, rgba(255, 255, 255, 0.08));
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .workspace-sidebar__group-toggle {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 6px;
+    border: 0;
+    background: transparent;
+    color: var(--sidebar-muted, #9CA3AF);
+    font-size: 0.74rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    text-align: left;
+  }
+
+  .workspace-sidebar__group-toggle:hover {
+    color: var(--sidebar-text, #E5E7EB);
+  }
+
+  .workspace-sidebar__sublist {
+    list-style: none;
+    margin: 2px 0 4px;
+    padding: 0 0 0 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .workspace-sidebar__subitem {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 8px;
+    border-radius: 8px;
+    color: var(--sidebar-text, #E5E7EB);
+    font-size: 0.82rem;
+    text-decoration: none;
+    opacity: 0.85;
+  }
+
+  .workspace-sidebar__subitem:hover {
+    background: rgba(255, 255, 255, 0.06);
+    opacity: 1;
+  }
+
+  .workspace-sidebar__dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    flex-shrink: 0;
+    background: var(--sidebar-muted, #9CA3AF);
+  }
+
+  .workspace-sidebar__dot.is-study {
+    background: var(--study, #68B2C4);
+  }
+
+  .workspace-sidebar__dot.is-project {
+    background: var(--project, #B7A0D1);
+  }
+
+  .workspace-sidebar__quick-notes {
+    margin-top: 4px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 10px;
+    border-radius: 9px;
+    border: 1px dashed var(--sidebar-border, rgba(255, 255, 255, 0.14));
+    color: var(--sidebar-muted, #9CA3AF);
+    font-size: 0.8rem;
+    text-decoration: none;
+  }
+
+  .workspace-sidebar__quick-notes:hover {
+    color: var(--sidebar-text, #E5E7EB);
+    border-color: rgba(255, 255, 255, 0.28);
+  }
+
+  .workspace-sidebar__footer {
+    margin-top: auto;
+    padding-top: 10px;
+    border-top: 1px solid var(--sidebar-border, rgba(255, 255, 255, 0.08));
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    width: 100%;
+  }
+
+  .workspace-sidebar__control {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 7px 10px;
+    border-radius: 9px;
+    border: 0;
+    background: transparent;
+    color: var(--sidebar-muted, #9CA3AF);
+    font-size: 0.82rem;
+    cursor: pointer;
+    text-align: left;
+  }
+
+  .workspace-sidebar.is-collapsed .workspace-sidebar__control {
+    justify-content: center;
+    padding: 8px;
+  }
+
+  .workspace-sidebar__control:hover,
+  .workspace-sidebar__control.is-active {
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--sidebar-text, #E5E7EB);
+  }
+
+  .workspace-sidebar__profile {
+    margin-top: 6px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 12px;
+    text-decoration: none;
+    color: var(--sidebar-text, #E5E7EB);
+  }
+
+  .workspace-sidebar.is-collapsed .workspace-sidebar__profile {
+    justify-content: center;
+    padding: 6px;
+  }
+
+  .workspace-sidebar__profile:hover {
+    background: rgba(255, 255, 255, 0.06);
+  }
+
+  .workspace-sidebar__avatar {
+    width: 30px;
+    height: 30px;
+    border-radius: 999px;
+    background: #D8B467;
+    color: #1F2421;
+    font-weight: 700;
+    font-size: 0.85rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .workspace-sidebar__profile-text {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.2;
+  }
+
+  .workspace-sidebar__profile-text strong {
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+
+  .workspace-sidebar__profile-text span {
+    font-size: 0.72rem;
+    color: var(--sidebar-muted, #9CA3AF);
+  }
+
+  /* Keep the floating bottom capsule visible cleanly to the right of the sidebar */
+  .app-layout:not(.app-layout--sidebar-collapsed) .capsule-nav-wrapper {
+    left: calc(50% + 118px);
+  }
+
+  .app-layout--sidebar-collapsed .capsule-nav-wrapper {
+    left: calc(50% + 36px);
+  }
+}
+
+/* 6-slot floating bottom capsule (Home, Research, Calendar, Projects, Study, Profile) */
+.capsule-nav--six .capsule-links {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  padding-right: 16.6667%;
+}
+
+.capsule-nav--six .capsule-profile-slot {
+  width: 16.6667%;
+}
+
+@media (max-width: 700px) {
+  .capsule-nav--six .capsule-links {
+    padding-left: 4px;
+    padding-right: calc(16.6667% + 2px);
+  }
+
+  .capsule-nav--six .capsule-link {
+    font-size: 9.5px;
+  }
+}
+

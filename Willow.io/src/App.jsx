@@ -1,12 +1,15 @@
-import React, { Suspense, useEffect } from 'react'
+import React, { Suspense, useEffect, useState } from 'react'
 import { Route, Switch, Redirect, useLocation } from 'wouter'
+import { Eye } from 'lucide-react'
 import CapsuleNavBar from './components/CapsuleNavBar'
+import WorkspaceSidebar from './components/WorkspaceSidebar'
 import { notionApi } from './services/api'
 
 const SettingsRouter = React.lazy(() => import('./views/SettingsRouter'))
 const ScheduleView = React.lazy(() => import('./views/ScheduleView'))
 const HomeView = React.lazy(() => import('./views/HomeView'))
 const EncyclopediaView = React.lazy(() => import('./features/encyclopedia/EncyclopediaView'))
+const ProjectsView = React.lazy(() => import('./features/projects/ProjectsView'))
 const StudyToolsView = React.lazy(() => import('./features/study/StudyToolsView'))
 const NotionMeetingNotesView = React.lazy(() => import('./features/notion/NotionMeetingNotesView'))
 const NotesView = React.lazy(() => import('./views/NotesView'))
@@ -15,6 +18,18 @@ const PersonalDetailsView = React.lazy(() => import('./views/PersonalDetailsView
 
 export default function App() {
   const [location, setLocation] = useLocation()
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
+    try { return localStorage.getItem('grove_sidebar_collapsed') === '1' } catch { return false }
+  })
+  const [focusMode, setFocusMode] = useState(false)
+
+  const handleToggleCollapse = () => {
+    setSidebarCollapsed((prev) => {
+      const next = !prev
+      try { localStorage.setItem('grove_sidebar_collapsed', next ? '1' : '0') } catch { /* noop */ }
+      return next
+    })
+  }
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
@@ -40,9 +55,35 @@ export default function App() {
     return () => { active = false }
   }, [setLocation])
 
+  const layoutClasses = [
+    'app-layout',
+    location === '/' ? 'app-layout--home' : '',
+    sidebarCollapsed ? 'app-layout--sidebar-collapsed' : '',
+    focusMode ? 'app-layout--focus' : '',
+  ].filter(Boolean).join(' ')
+
   return (
-    <div className={`app-layout${location === '/' ? ' app-layout--home' : ''}`}>
-      <CapsuleNavBar />
+    <div className={layoutClasses}>
+      <WorkspaceSidebar
+        collapsed={sidebarCollapsed}
+        onToggleCollapse={handleToggleCollapse}
+        focusMode={focusMode}
+        onToggleFocusMode={() => setFocusMode((prev) => !prev)}
+      />
+      <CapsuleNavBar
+        focusMode={focusMode}
+        onToggleFocusMode={() => setFocusMode((prev) => !prev)}
+      />
+      {focusMode && (
+        <button
+          type="button"
+          className="focus-mode-bar"
+          onClick={() => setFocusMode(false)}
+        >
+          <Eye size={15} aria-hidden="true" />
+          <span>Exit focus mode</span>
+        </button>
+      )}
 
       <main className="app-main" id="main-content">
         <Suspense fallback={<div className="view-loading" role="status">Opening Grove.</div>}>
@@ -53,7 +94,9 @@ export default function App() {
           <Route path="/welcome" component={PersonalDetailsView} />
           <Route path="/onboarding" component={OnboardingView} />
           <Route path="/encyclopedia" component={EncyclopediaView} />
-          <Route path="/study" component={StudyToolsView} />
+          <Route path="/research"     component={EncyclopediaView} />
+          <Route path="/projects"     component={ProjectsView} />
+          <Route path="/study"        component={StudyToolsView} />
           <Route path="/pods"><Redirect to="/notion" replace /></Route>
           <Route path="/notion" component={NotionMeetingNotesView} />
           <Route path="/notes"  component={NotesView} />

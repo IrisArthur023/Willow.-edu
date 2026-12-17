@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react'
 import { Link, useLocation } from 'wouter'
 import { useAuth } from '../AuthContext'
 import { studyApi } from '../services/studyApi'
+import { useTheme } from '../theme'
 import Avatar from './Avatar'
 import {
   Settings,
@@ -12,6 +13,9 @@ import {
   CalendarDays,
   BookOpen,
   Compass,
+  FolderKanban,
+  EyeOff,
+  SunMoon,
   X,
   ExternalLink,
   ArrowUpRight,
@@ -30,8 +34,9 @@ import {
   SiZoom,
 } from '@icons-pack/react-simple-icons'
 
-export default function CapsuleNavBar() {
+export default function CapsuleNavBar({ focusMode = false, onToggleFocusMode } = {}) {
   const { user, logout } = useAuth()
+  const { theme, resolvedTheme, toggleTheme } = useTheme()
   const [location] = useLocation()
   const [menuOpen, setMenuOpen] = useState(false)
   const [appsOpen, setAppsOpen] = useState(false)
@@ -77,6 +82,7 @@ export default function CapsuleNavBar() {
     { href: '/', label: 'Home', Icon: House },
     { href: '/encyclopedia', label: 'Research', Icon: Compass },
     { href: '/calendar', label: 'Calendar', Icon: CalendarDays },
+    { href: '/projects', label: 'Projects', Icon: FolderKanban },
     { href: '/study', label: 'Study', Icon: BookOpen },
   ]
 
@@ -103,9 +109,9 @@ export default function CapsuleNavBar() {
 
   return (
     <header className="capsule-nav-wrapper" role="banner">
-      <nav className="capsule-nav capsule-nav--bottom" aria-label="Main navigation">
+      <nav className="capsule-nav capsule-nav--bottom capsule-nav--six" aria-label="Main navigation">
         <svg className="capsule-nav-surface" viewBox="0 0 560 124" preserveAspectRatio="none" aria-hidden="true">
-          <path d="M25 1 H222 C245 1 246 24 280 24 C314 24 315 1 338 1 H535 Q559 1 559 25 V99 Q559 123 535 123 H25 Q1 123 1 99 V25 Q1 1 25 1 Z" fill="var(--surface)" stroke="var(--border)" strokeWidth="2" />
+          <path d="M25 1 H175 C198 1 199 24 233 24 C267 24 268 1 291 1 H535 Q559 1 559 25 V99 Q559 123 535 123 H25 Q1 123 1 99 V25 Q1 1 25 1 Z" fill="var(--surface)" stroke="var(--border)" strokeWidth="2" />
         </svg>
         <ul className="capsule-links" role="list">
           {navLinks.map(({ href, label, Icon }) => {
@@ -193,6 +199,26 @@ export default function CapsuleNavBar() {
                 <Grid2X2 size={15} />
                 <span>Apps</span>
               </button>
+              <button
+                type="button"
+                className="menu-item"
+                role="menuitem"
+                onClick={() => toggleTheme()}
+              >
+                <SunMoon size={15} />
+                <span>Theme: {theme === 'auto' ? `Auto (${resolvedTheme === 'dark' ? 'Night' : 'Day'})` : theme}</span>
+              </button>
+              {onToggleFocusMode && (
+                <button
+                  type="button"
+                  className="menu-item"
+                  role="menuitem"
+                  onClick={() => { setMenuOpen(false); onToggleFocusMode() }}
+                >
+                  <EyeOff size={15} />
+                  <span>{focusMode ? 'Exit focus mode' : 'Focus mode'}</span>
+                </button>
+              )}
               <Link
                 href="/settings/support"
                 className="menu-item"

@@ -7,7 +7,7 @@
 :root {
   color-scheme: light;
 
-  /* Core palette */
+  /* Core palette (Day / Study — Warm Paper) */
   --bg: #F5F3EE;
   --surface: #FFFFFF;
   --border: #DEDBD3;
@@ -29,11 +29,29 @@
 
   /* Willow home palette accents */
   --sage-soft: #E6EEE9;
+  --study: #1F6E8C;
+  --study-hover: #175770;
+  --study-soft: #E5F0F5;
+  --study-text: #FFFFFF;
+  --project: #765397;
+  --project-soft: #ECE8F2;
+  --project-text: #FFFFFF;
   --violet: #765397;
   --violet-soft: #ECE8F2;
   --sky: #2B7B9B;
   --terracotta: #B56528;
+  --warning: #B56528;
+  --warning-soft: #F7ECE2;
+  --danger: #A74443;
   --wind-down: #A74443;
+  --ai-surface: #E9F2F7;
+  --ai-border: rgba(31, 110, 140, 0.38);
+  --ai-ink: #174B61;
+  --sidebar-bg: #111827;
+  --sidebar-surface: #1B2333;
+  --sidebar-border: rgba(255, 255, 255, 0.1);
+  --sidebar-text: #E5E7EB;
+  --sidebar-muted: #9CA3AF;
   --avatar-warm: #DFC393;
 
   /* Semantic status */
@@ -136,13 +154,31 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
 
-  /* Core palette */
-  --bg: #20231F;
-  --surface: #2B2F2A;
-  --border: #424840;
+  /* Core palette (Night / Focus — Forest Quiet) */
+  --bg: #1B1F1C;
+  --surface: #252A26;
+  --border: #3B423C;
   --text: #F1F0EA;
   --muted: #B8BDB4;
   --accent: #8BB49A;
+  --study: #68B2C4;
+  --study-hover: #7DC1D1;
+  --study-soft: rgba(104, 178, 196, 0.16);
+  --study-text: #102026;
+  --project: #B7A0D1;
+  --project-soft: rgba(183, 160, 209, 0.16);
+  --project-text: #1E1629;
+  --warning: #D59262;
+  --warning-soft: rgba(213, 146, 98, 0.16);
+  --danger: #D97A78;
+  --ai-surface: rgba(104, 178, 196, 0.12);
+  --ai-border: rgba(104, 178, 196, 0.38);
+  --ai-ink: #A7DCE8;
+  --sidebar-bg: #141815;
+  --sidebar-surface: #1E2420;
+  --sidebar-border: rgba(241, 240, 234, 0.1);
+  --sidebar-text: #F1F0EA;
+  --sidebar-muted: #A7AEA5;
   --accent-text: #20231F;
   --accent-hover: #A2C4AD;
   --focus: #A2C4AD;
@@ -203,7 +239,7 @@
 }
 
 /* User-selectable Grove palettes. */
-:root[data-theme="dark"] {
+:root[data-theme="midnight"] {
   color-scheme: dark;
   --bg: #09162A;
   --surface: #152947;

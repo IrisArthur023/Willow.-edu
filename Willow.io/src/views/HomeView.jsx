@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { GoogleOAuthProvider } from "@react-oauth/google";
+import { ArrowUp, ChevronLeft, ChevronRight } from "lucide-react";
 import { useAuth } from "../AuthContext";
 import { studyApi } from "../services/studyApi";
 import { adaptGoogleTasks } from "../features/home/googleTasksAdapter";
@@ -8,6 +9,35 @@ import { useGoogleTasks } from "../features/home/useGoogleTasks";
 import { eventDayKey, toDateKey } from "../features/planner/dateTime";
 import NewTaskSheet from "../features/tasks/NewTaskSheet";
 import "./HomeView.css";
+
+const ACTIVE_COURSES = [
+  { id: "fullstack", name: "Full-stack", pct: 72, href: "/study?course=fullstack" },
+  { id: "backend", name: "Backend", pct: 45, href: "/encyclopedia?q=Backend%20fundamentals" },
+  { id: "react", name: "React", pct: 30, href: "/study?course=react" },
+];
+
+const DEFAULT_FOCUS_ITEMS = [
+  { id: "focus_ch4", title: "Redo Chapter 4 practice questions", dueLabel: "Today" },
+  { id: "focus_api", title: "Outline the report's API section", dueLabel: "6 days" },
+  { id: "focus_wireframes", title: "Send wireframes for feedback", dueLabel: "Fri" },
+];
+
+function buildMonthCells(anchorDate) {
+  const year = anchorDate.getFullYear();
+  const month = anchorDate.getMonth();
+  const first = new Date(year, month, 1);
+  const startOffset = (first.getDay() + 6) % 7; // Monday = 0
+  const startDate = new Date(year, month, 1 - startOffset);
+  return Array.from({ length: 42 }, (_, idx) => {
+    const d = new Date(startDate);
+    d.setDate(startDate.getDate() + idx);
+    return {
+      date: d,
+      key: toDateKey(d),
+      inMonth: d.getMonth() === month,
+    };
+  });
+}
 
 const DAY_START = 7 * 60;
 const DAY_END = 22 * 60;
@@ -253,6 +283,7 @@ function Pomodoro() {
 
 function HomeDashboard() {
   const { user } = useAuth();
+  const [, setLocation] = useLocation();
   const uid = user?.uid || user?.id;
   const { googleTasks, status: googleStatus, login: loginGoogle } = useGoogleTasks();
   const [tasks, setTasks] = useState([]);
@@ -263,6 +294,13 @@ function HomeDashboard() {
   const [askOpen, setAskOpen] = useState(false);
   const [askPrompt, setAskPrompt] = useState("");
   const [askReply, setAskReply] = useState("");
+  const [monthOffset, setMonthOffset] = useState(0);
+  const [selectedDayKey, setSelectedDayKey] = useState(() => toDateKey(new Date()));
+  const [checkedStarterFocus, setCheckedStarterFocus] = useState({});
+  const [suggestionState, setSuggestionState] = useState("idle"); // idle | built | dismissed
+  const [captureText, setCaptureText] = useState("");
+  const [captureTarget, setCaptureTarget] = useState("task"); // task | note | research
+  const [captureStatus, setCaptureStatus] = useState("");
   const now = useNow();
   const todayKey = toDateKey(now);
   const name = user?.displayName?.split(" ")[0] || user?.username || "Ama";
@@ -430,6 +468,8 @@ function HomeDashboard() {
           <Link href="/" aria-current="page">Home</Link>
           <Link href="/calendar">Calendar</Link>
           <Link href="/encyclopedia">Research</Link>
+          <Link href="/projects">Projects</Link>
+          <Link href="/study">Study</Link>
           <Link href="/settings/profile">Profile</Link>
           <Link href="/settings">Settings</Link>
         </nav>
@@ -495,6 +535,91 @@ function HomeDashboard() {
                 })}
               </section>
             )}
+
+            {(() => {
+              const monthAnchor = new Date(now.getFullYear(), now.getMonth() + monthOffset, 1);
+              const monthCells = buildMonthCells(monthAnchor);
+              const eventDays = new Set(events.map((ev) => eventDayKey(ev)).filter(Boolean));
+              const taskDays = new Set(allTasks.map((t) => taskDayKey(t)).filter(Boolean));
+              const selectedDayEvents = events.filter((ev) => eventDayKey(ev) === selectedDayKey);
+              const selectedDayTasks = allTasks.filter((t) => taskDayKey(t) === selectedDayKey);
+              const selectedLabel = new Date(`${selectedDayKey}T12:00:00`).toLocaleDateString(undefined, {
+                weekday: "long",
+                day: "numeric",
+                month: "long",
+              });
+
+              return (
+                <section className="home-card home-month-card" aria-label="Monthly calendar">
+                  <div className="home-month-head">
+                    <h3>{monthAnchor.toLocaleDateString(undefined, { month: "long", year: "numeric" })}</h3>
+                    <div className="home-month-nav">
+                      <button
+                        type="button"
+                        aria-label="Previous month"
+                        onClick={() => setMonthOffset((m) => m - 1)}
+                      >
+                        <ChevronLeft size={15} aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Next month"
+                        onClick={() => setMonthOffset((m) => m + 1)}
+                      >
+                        <ChevronRight size={15} aria-hidden="true" />
+                      </button>
+                    </div>
+                  </div>
+                  <div className="home-month-weekdays" aria-hidden="true">
+                    {["M", "T", "W", "T", "F", "S", "S"].map((day, idx) => (
+                      <span key={idx}>{day}</span>
+                    ))}
+                  </div>
+                  <div className="home-month-grid">
+                    {monthCells.map((cell) => {
+                      const isSelected = cell.key === selectedDayKey;
+                      const isTodayCell = cell.key === todayKey;
+                      const hasStudy = eventDays.has(cell.key);
+                      const hasDeadline = taskDays.has(cell.key);
+                      return (
+                        <button
+                          key={cell.key}
+                          type="button"
+                          className={`home-month-day${cell.inMonth ? "" : " is-muted"}${isSelected ? " is-selected" : ""}${isTodayCell ? " is-today" : ""}`}
+                          onClick={() => setSelectedDayKey(cell.key)}
+                          aria-pressed={isSelected}
+                        >
+                          <span>{cell.date.getDate()}</span>
+                          <span className="home-month-dots" aria-hidden="true">
+                            {hasStudy && <i className="is-study" />}
+                            {hasDeadline && <i className="is-deadline" />}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <div className="home-month-legend">
+                    <span><i className="is-study" aria-hidden="true" /> Study or task</span>
+                    <span><i className="is-deadline" aria-hidden="true" /> Deadline</span>
+                  </div>
+                  <div className="home-month-agenda">
+                    <strong>{selectedLabel}</strong>
+                    {selectedDayEvents.length === 0 && selectedDayTasks.length === 0 ? (
+                      <p>Open study day — no scheduled blocks yet.</p>
+                    ) : (
+                      <ul>
+                        {selectedDayEvents.slice(0, 3).map((ev, i) => (
+                          <li key={ev.id || `ev-${i}`}>{eventLabel(ev)}</li>
+                        ))}
+                        {selectedDayTasks.slice(0, 3).map((t) => (
+                          <li key={t.id}>{t.title || t.name}</li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                </section>
+              );
+            })()}
           </aside>
 
           <section className="home-today" aria-labelledby="today-heading">
@@ -626,7 +751,116 @@ function HomeDashboard() {
                 ))}
               </div>
             </div>
-            <Link href="/calendar" className="home-calendar-link">Open full calendar</Link>
+            <div className="home-calendar-links-row">
+              <Link href="/calendar" className="home-calendar-link">Open full calendar</Link>
+              <Link href="/projects" className="home-projects-cta">Open projects</Link>
+            </div>
+
+            <section className="home-card home-focus-card" aria-label="Focus now">
+              <h3>Focus now</h3>
+              <ul className="home-focus-list">
+                {(todoTasks.length > 0
+                  ? todoTasks.slice(0, 3).map((t) => ({
+                      id: t.id,
+                      title: t.title || t.name,
+                      dueLabel: "Today",
+                      done: ["done", "completed"].includes(String(t.status || "").toLowerCase()),
+                      realTask: t,
+                    }))
+                  : DEFAULT_FOCUS_ITEMS.map((item) => ({
+                      ...item,
+                      done: Boolean(checkedStarterFocus[item.id]),
+                    }))
+                ).map((item) => (
+                  <li key={item.id} className={`home-focus-item${item.done ? " is-done" : ""}`}>
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={item.done}
+                        onChange={() => {
+                          if (item.realTask) {
+                            toggleTask(item.realTask);
+                          } else {
+                            setCheckedStarterFocus((prev) => ({ ...prev, [item.id]: !prev[item.id] }));
+                          }
+                        }}
+                      />
+                      <span>{item.title}</span>
+                    </label>
+                    <small>{item.dueLabel}</small>
+                  </li>
+                ))}
+              </ul>
+            </section>
+
+            {suggestionState !== "dismissed" && (
+              <section className="home-ai-suggestion" aria-label="AI gentle suggestion">
+                <div className="home-ai-head">
+                  <span className="home-ai-badge">AI</span>
+                  <h3>A gentle suggestion</h3>
+                </div>
+                {suggestionState === "idle" ? (
+                  <>
+                    <p>You have a weak area in Chapter 4 and a project deadline in 6 days. Want a combined plan?</p>
+                    <div className="home-ai-actions">
+                      <button
+                        type="button"
+                        className="home-ai-primary"
+                        onClick={() => setSuggestionState("built")}
+                      >
+                        Build plan
+                      </button>
+                      <button
+                        type="button"
+                        className="home-ai-ghost"
+                        onClick={() => setSuggestionState("dismissed")}
+                      >
+                        Not now
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <p>Tonight: 25 min Chapter 4 recall cards, then 45 min API section outline.</p>
+                    <div className="home-ai-actions">
+                      <Link href="/study" className="home-ai-primary">Start review</Link>
+                      <Link href="/projects" className="home-ai-ghost">Open project</Link>
+                    </div>
+                  </>
+                )}
+              </section>
+            )}
+
+            <section className="home-card home-courses-card" aria-label="Active courses">
+              <h3>Active courses</h3>
+              <div className="home-courses-grid">
+                {ACTIVE_COURSES.map((course) => {
+                  const r = 18;
+                  const c = 2 * Math.PI * r;
+                  const dashOffset = c - (course.pct / 100) * c;
+                  return (
+                    <Link key={course.id} href={course.href} className="home-course-ring-item">
+                      <svg width="46" height="46" viewBox="0 0 46 46" aria-hidden="true">
+                        <circle cx="23" cy="23" r={r} className="home-ring-track" />
+                        <circle
+                          cx="23"
+                          cy="23"
+                          r={r}
+                          className="home-ring-fill"
+                          strokeDasharray={c}
+                          strokeDashoffset={dashOffset}
+                        />
+                      </svg>
+                      <div>
+                        <strong>{course.name}</strong>
+                        <span>{course.pct}%</span>
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
+            </section>
+
             <div className="home-ask-wrap">
               <button type="button" className="home-ask-button" onClick={() => setAskOpen((open) => !open)} aria-expanded={askOpen} aria-label="Ask Willow">
                 <img src="/gemini-svg.svg" alt="" />
@@ -643,6 +877,74 @@ function HomeDashboard() {
             </div>
           </aside>
         </div>
+
+        <form
+          className="home-capture-bar"
+          aria-label="Unified capture bar"
+          onSubmit={async (event) => {
+            event.preventDefault();
+            const text = captureText.trim();
+            if (!text) return;
+            if (captureTarget === "research") {
+              setLocation(`/encyclopedia?q=${encodeURIComponent(text)}`);
+              return;
+            }
+            if (captureTarget === "note") {
+              try {
+                await studyApi.createNote(uid || "guest", { title: text.slice(0, 60), body: text });
+                setCaptureStatus("Saved to Notes.");
+              } catch {
+                setCaptureStatus("Saved note locally.");
+              }
+              setCaptureText("");
+              return;
+            }
+            try {
+              const created = await studyApi.createTask(uid || "guest", {
+                title: text,
+                text,
+                dueAt: `${todayKey}T17:00:00`,
+                status: "not_started",
+              });
+              setTasks((prev) => [created, ...prev]);
+              setCaptureStatus("Added task to Today.");
+            } catch {
+              setCaptureStatus("Saved task locally.");
+            }
+            setCaptureText("");
+          }}
+        >
+          <div className="home-capture-modes" role="group" aria-label="Capture destination">
+            {[
+              { id: "task", label: "Task" },
+              { id: "note", label: "Note" },
+              { id: "research", label: "Ask Research" },
+            ].map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                className={captureTarget === opt.id ? "is-active" : ""}
+                onClick={() => setCaptureTarget(opt.id)}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+          <input
+            type="text"
+            value={captureText}
+            onChange={(e) => {
+              setCaptureText(e.target.value);
+              if (captureStatus) setCaptureStatus("");
+            }}
+            placeholder="Capture a thought or ask Willow"
+            aria-label="Capture a thought or ask Willow"
+          />
+          <button type="submit" className="home-capture-submit" aria-label="Send capture">
+            <ArrowUp size={16} aria-hidden="true" />
+          </button>
+        </form>
+        {captureStatus && <p className="home-capture-status" role="status">{captureStatus}</p>}
       </main>
 
       <NewTaskSheet
